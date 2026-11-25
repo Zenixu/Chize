@@ -1,0 +1,42 @@
+// Aturan permainan dipusatkan di sini supaya tidak tersebar di handler.
+const PREFIX = 'c!';
+const LIVES = 3;
+const ROLLS = 3;
+const TURN_SECONDS = 30;
+const WIN_POINTS = 150;
+const START_WORD_MIN_LENGTH = 4;
+const START_WORD_MAX_LENGTH = 8;
+const MIN_WORD_LENGTH = 3;
+const WORD_PATTERN = /^[a-z]+$/;
+const DEFAULT_LANGUAGE = 'id';
+const LANGUAGES = {
+  [DEFAULT_LANGUAGE]: '🇮🇩 Indonesia',
+  en: '🇬🇧 English',
+};
+
+const MUSIC_QUEUE_LIMIT = 500;
+const MUSIC_PAGE_SIZE = 10;
+const AUTOPLAY_TRACK_LIMIT = 5;
+const MUSIC_EMPTY_CHANNEL_TIMEOUT_MS = 30000;
+const MUSIC_IDLE_TIMEOUT_MS = 60000;
+const MUSIC_COMPONENT_TIMEOUT_MS = 150000;
+
+module.exports = {
+  PREFIX,
+  LIVES,
+  ROLLS,
+  TURN_SECONDS,
+  WIN_POINTS,
+  START_WORD_MIN_LENGTH,
+  START_WORD_MAX_LENGTH,
+  MIN_WORD_LENGTH,
+  WORD_PATTERN,
+  DEFAULT_LANGUAGE,
+  LANGUAGES,
+  MUSIC_QUEUE_LIMIT,
+  MUSIC_PAGE_SIZE,
+  AUTOPLAY_TRACK_LIMIT,
+  MUSIC_EMPTY_CHANNEL_TIMEOUT_MS,
+  MUSIC_IDLE_TIMEOUT_MS,
+  MUSIC_COMPONENT_TIMEOUT_MS,
+};

@@ -1,0 +1,159 @@
+require('dotenv').config();
+
+const { Client, GatewayIntentBits, MessageFlags } = require('discord.js');
+const { PREFIX } = require('./src/config');
+const { sendMenu, sendHelp, sendSkHelp, sendActionHelp, sendTriviaHelp, sendCharacterHelp, sendMusicHelp } = require('./src/menu');
+const { sendKbbiDefinition } = require('./src/kbbi');
+const { createLobby, handleButton, checkWord, forceEndGame } = require('./src/games/sambungKata');
+const {
+  createTriviaSetup,
+  handleTriviaInteraction,
+  handleTriviaMessage,
+  forceEndTrivia,
+} = require('./src/games/trivia');
+const {
+  createLobby: createCharacterLobby,
+  handleInteraction: handleCharacterInteraction,
+  handleMessage: handleCharacterMessage,
+} = require('./src/games/tebakKarakter');
+const { ACTION_NAMES, handleAction } = require('./src/actions');
+const { initMusic, handlePlay, handleMusicCommand, handleMusicInteraction } = require('./src/music');
+
+// Kode Discord untuk interaksi yang sudah kedaluwarsa atau sudah dijawab.
+const STALE_INTERACTION_CODES = new Set([10062, 40060]);
+
+// Hanya butuh isi pesan; tidak meminta member/presence supaya intents tetap minimal.
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+    GatewayIntentBits.GuildVoiceStates,
+  ],
+});
+initMusic(client);
+
+client.on('messageCreate', async (message) => {
+  try {
+    if (message.author.bot || !message.guild) return;
+
+    const content = message.content.trim();
+    if (content === `${PREFIX}tk`) {
+      await createCharacterLobby(message);
+      return;
+    }
+    if (await handleCharacterMessage(message)) return;
+    if (content === `${PREFIX}help` || content === `${PREFIX}help `) {
+      await sendHelp(message, '');
+      return;
+    }
+    if (content === `${PREFIX}help sk` || content === `${PREFIX}sk help`) {
+      await sendSkHelp(message);
+      return;
+    }
+    if (content === `${PREFIX}help music`) {
+      await sendMusicHelp(message);
+      return;
+    }
+    if (content === `${PREFIX}help trivia`) {
+      await sendTriviaHelp(message);
+      return;
+    }
+    if (content === `${PREFIX}help tk`) {
+      await sendCharacterHelp(message);
+      return;
+    }
+    if (content === `${PREFIX}help action`) {
+      await sendActionHelp(message);
+      return;
+    }
+    if (content.startsWith(`${PREFIX}help `)) {
+      await sendHelp(message, content.slice(`${PREFIX}help`.length).trim());
+      return;
+    }
+    if (content === `${PREFIX}menu`) {
+      await sendMenu(message);
+      return;
+    }
+    if (content === `${PREFIX}sambungkata` || content === `${PREFIX}sk`) {
+      await createLobby(message);
+      return;
+    }
+    if (content === `${PREFIX}trivia stop`) {
+      await forceEndTrivia(message);
+      return;
+    }
+    if (content === `${PREFIX}trivia`) {
+      await createTriviaSetup(message);
+      return;
+    }
+    const actionCommand = content.match(/^c!(baka|cuddle|feed|hug|kiss|pat|poke|slap|tickle)(?:\s|$)/);
+    if (actionCommand && ACTION_NAMES.includes(actionCommand[1])) {
+      await handleAction(message, actionCommand[1]);
+      return;
+    }
+    if (content === `${PREFIX}sk stop`) {
+      await forceEndGame(message);
+      return;
+    }
+    if (content === `${PREFIX}kbbi` || content.startsWith(`${PREFIX}kbbi `)) {
+      await sendKbbiDefinition(message, content.slice(`${PREFIX}kbbi`.length).trim());
+      return;
+    }
+    if (
+      content === `${PREFIX}play` || content.startsWith(`${PREFIX}play `)
+      || content === `${PREFIX}p` || content.startsWith(`${PREFIX}p `)
+    ) {
+      const command = content.startsWith(`${PREFIX}play`) ? `${PREFIX}play` : `${PREFIX}p`;
+      await handlePlay(message, content.slice(command.length).trim());
+      return;
+    }
+    const musicCommand = content.match(/^c!(join|pause|resume|skip|stop|queue|np|shuffle|volume|remove|clear|loop|autoplay|lyrics)(?:\s+(.*))?$/);
+    if (musicCommand) {
+      await handleMusicCommand(message, musicCommand[1], musicCommand[2]?.trim() ?? '');
+      return;
+    }
+
+    if (await handleTriviaMessage(message)) return;
+
+    await checkWord(message);
+  } catch (error) {
+    console.error('Gagal memproses pesan:', error.name ?? error.message ?? error);
+  }
+});
+
+client.on('interactionCreate', async (interaction) => {
+  const isMusicControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
+    && interaction.customId?.startsWith('music_');
+  const isGameButton = interaction.isButton?.() && interaction.customId?.startsWith('sk_');
+  const isTriviaControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
+    && interaction.customId?.startsWith('trivia_');
+  const isCharacterControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
+    && interaction.customId?.startsWith('tk_');
+  if (!isMusicControl && !isGameButton && !isTriviaControl && !isCharacterControl) return;
+
+  try {
+    if (isMusicControl) await handleMusicInteraction(interaction);
+    else if (isTriviaControl) await handleTriviaInteraction(interaction);
+    else if (isCharacterControl) await handleCharacterInteraction(interaction);
+    else await handleButton(interaction);
+  } catch (error) {
+    if (!STALE_INTERACTION_CODES.has(error?.code)) {
+      console.error('Gagal memproses interaksi:', error);
+      const warning = { content: '❌ Gagal memproses tombol.', flags: MessageFlags.Ephemeral };
+      if (interaction.deferred || interaction.replied) {
+        await interaction.followUp(warning).catch(() => null);
+      } else {
+        await interaction.reply(warning).catch(() => null);
+      }
+    }
+  }
+});
+
+client.once('clientReady', () => {
+  console.log(`Chize aktif: ${client.user.tag}`);
+});
+
+const token = process.env.DISCORD_BOT_TOKEN;
+if (!token) throw new Error('DISCORD_BOT_TOKEN kosong. Isi file .env.');
+client.login(token);

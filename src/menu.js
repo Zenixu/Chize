@@ -1,0 +1,231 @@
+const { EmbedBuilder } = require('discord.js');
+const { PREFIX } = require('./config');
+
+// Daftar action dipakai di help utama dan halaman detail action.
+const ACTION_COMMAND_LIST = [
+  `\`${PREFIX}baka\`, \`${PREFIX}cuddle\`, \`${PREFIX}feed\``,
+  `\`${PREFIX}hug\`, \`${PREFIX}kiss\`, \`${PREFIX}pat\``,
+  `\`${PREFIX}poke\`, \`${PREFIX}slap\`, \`${PREFIX}tickle\``,
+  `Contoh: \`${PREFIX}hug @user\``,
+].join('\n');
+
+/**
+ * Kirim menu command ke channel tempat perintah diketik.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendMenu(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}menu — Chize`)
+    .setDescription('Bot mini games dan music. Pilih topik bantuan di bawah.')
+    .addFields(
+      {
+        name: '🎭 Action',
+        value: [
+          `\`${PREFIX}hug @user\`, \`${PREFIX}pat @user\`, \`${PREFIX}slap @user\``,
+          `\`${PREFIX}help action\` — daftar action`,
+        ].join('\n'),
+      },
+      {
+        name: '🎮 Minigame',
+        value: [
+          `\`${PREFIX}sambungkata\` / \`${PREFIX}sk\` — sambung kata`,
+          `\`${PREFIX}trivia\` — tebak kata`,
+          `\`${PREFIX}tk\` — tebak karakter anime`,
+        ].join('\n'),
+      },
+      {
+        name: '🎵 Music',
+        value: `\`${PREFIX}play\` / \`${PREFIX}p <URL YouTube/Spotify atau teks>\` — putar lagu`,
+      },
+      {
+        name: '❓ Help',
+        value: [
+          `\`${PREFIX}help <topik>\` — bantuan topik`,
+        ].join('\n'),
+      },
+    )
+    .setFooter({ text: `Ketik ${PREFIX}help untuk daftar topik.` });
+
+  return message.reply({ embeds: [embed] });
+}
+
+/**
+ * Kirim indeks topik help atau arahkan ke topik tertentu.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @param {string} topic topik help
+ * @returns {Promise<import('discord.js').Message>} balasan bot
+ */
+function sendHelp(message, topic) {
+  if (topic === 'sk') return sendSkHelp(message);
+  if (topic === 'music') return sendMusicHelp(message);
+  if (topic === 'trivia') return sendTriviaHelp(message);
+  if (topic === 'tk') return sendCharacterHelp(message);
+  if (topic === 'action') return sendActionHelp(message);
+
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}help — Chize`)
+    .setDescription(
+      topic
+        ? `Topik \`${topic}\` tidak dikenal. Pilih salah satu:`
+        : 'Pilih topik:',
+    )
+    .addFields(
+      { name: 'Action', value: ACTION_COMMAND_LIST },
+      { name: 'Minigame', value: `\`${PREFIX}help sk\` / \`${PREFIX}help trivia\` / \`${PREFIX}help tk\`` },
+      { name: 'Music', value: `\`${PREFIX}help music\`` },
+      { name: 'KBBI', value: `\`${PREFIX}kbbi <kata>\` — arti kata` },
+    );
+
+  return message.reply({ embeds: [embed] });
+}
+
+/**
+ * Kirim detail command sambung kata.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendSkHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x00ff99)
+    .setTitle(`${PREFIX}help sk — Sambung Kata`)
+    .addFields({
+      name: '📌 Command',
+      value: [
+        `\`${PREFIX}sambungkata\` / \`${PREFIX}sk\` — buat lobby`,
+        'di lobby klik **Tambah Chize** untuk lawan bot',
+        'di lobby klik **Bahasa** untuk ganti Indonesia / Inggris',
+        `\`${PREFIX}sk stop\` — hentikan game (host only)`,
+      ].join('\n'),
+    })
+    .setFooter({ text: 'Awalan berikutnya = suku kata terakhir kata sebelumnya (KBBI atau English).' });
+
+  return message.reply({ embeds: [embed] });
+}
+
+/**
+ * Kirim detail command action.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendActionHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}help action — Chize`)
+    .addFields({
+      name: '🎭 Action',
+      value: ACTION_COMMAND_LIST,
+    })
+    .setFooter({ text: 'GIF diambil dari nekos.best. Tag user lain, bukan diri sendiri atau bot.' });
+  return message.reply({ embeds: [embed] });
+}
+
+/**
+ * Kirim detail command trivia.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendTriviaHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}help trivia — Tebak Kata`)
+    .addFields(
+      {
+        name: '📌 Mulai',
+        value: [
+          `\`${PREFIX}trivia\` — pilih kategori dan jumlah ronde`,
+          `\`${PREFIX}trivia stop\` — hentikan game (host only)`,
+        ].join('\n'),
+      },
+      {
+        name: '🧠 Aturan',
+        value: [
+          'Kategori: kota, buah, benda, hewan, random.',
+          'Ronde: 3, 5, atau 7.',
+          'Huruf acak terbuka di awal, lalu bertambah tiap 15 detik.',
+          'Skor: 15 → 10 → 5 → 0. Maksimal 45 detik per soal.',
+          'Jawab dengan mengetik kata di chat.',
+          'Kata berspasi boleh dijawab penuh atau salah satu bagian nama.',
+        ].join('\n'),
+      },
+    );
+  return message.reply({ embeds: [embed] });
+}
+
+/**
+ * Kirim detail game tebak karakter anime.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendCharacterHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}help tk — Tebak Karakter Anime`)
+    .addFields({
+      name: '📌 Command dan aturan',
+      value: [
+        `\`${PREFIX}tk\` — buat lobby; pilih easy/normal/hard dan 5/7/9 ronde`,
+        `\`${PREFIX}tk skip\` — lewati ronde (host saja)`,
+        `\`${PREFIX}tk stop\` — hentikan game (host saja)`,
+        'Clue anime muncul setelah 10 detik; pola nama muncul setelah 20 detik.',
+        'Skip ronde pakai tombol; semua pemain aktif harus setuju.',
+        'Typos satu huruf pada satu token nama diterima.',
+        'Jawaban benar pertama dapat 1 poin. Sumber data: AniList.',
+      ].join('\n'),
+    });
+  return message.reply({ embeds: [embed] });
+}
+
+/**
+ * Kirim detail command music.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendMusicHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}help music — Chize`)
+    .addFields(
+      {
+        name: '▶ Putar',
+        value: [
+          `\`${PREFIX}play\` / \`${PREFIX}p <URL YouTube>\` — lagu atau playlist`,
+          `\`${PREFIX}play\` / \`${PREFIX}p <URL Spotify>\` — lagu, album, atau playlist`,
+          `\`${PREFIX}play\` / \`${PREFIX}p <teks>\` — cari lagu di YouTube`,
+        ].join('\n'),
+      },
+      {
+        name: '🎛 Kontrol',
+        value: [
+          `\`${PREFIX}join\` — masuk ke voice channel kamu`,
+          `\`${PREFIX}pause\` / \`${PREFIX}resume\``,
+          `\`${PREFIX}skip\` / \`${PREFIX}stop\` — skip hanya oleh requester lagu`,
+          `\`${PREFIX}queue\` / \`${PREFIX}np\``,
+          `\`${PREFIX}shuffle\` / \`${PREFIX}volume <0-100>\``,
+          `\`${PREFIX}remove <nomor>\` / \`${PREFIX}clear\``,
+          `\`${PREFIX}loop\` / \`${PREFIX}loop track|queue|off\``,
+          `\`${PREFIX}autoplay [on|off]\` — lagu serupa saat antrean habis`,
+          `\`${PREFIX}lyrics [judul]\` — lirik lagu saat ini atau judul yang dicari`,
+        ].join('\n'),
+      },
+      {
+        name: '🔘 Tombol',
+        value: 'Pause/Resume, Skip, Stop, Shuffle, Lirik, Autoplay, Volume ±, Queue, Close. Di queue ada Prev/Next, Shuffle, dan Close. Pilih lagu di queue untuk langsung diputar.',
+      },
+    )
+    .setFooter({ text: 'Hanya URL YouTube dan Spotify yang diterima.' });
+
+  return message.reply({ embeds: [embed] });
+}
+
+module.exports = {
+  sendMenu,
+  sendHelp,
+  sendSkHelp,
+  sendActionHelp,
+  sendTriviaHelp,
+  sendCharacterHelp,
+  sendMusicHelp,
+};

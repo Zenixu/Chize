@@ -1,0 +1,18 @@
+{
+  "name": "chize",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bot Discord Chize - sambung kata",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test",
+    "kbbi:refresh": "node scripts/refresh-kbbi.js",
+    "tk:refresh": "node scripts/refresh-tebak-karakter.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.26.3",
+    "dotenv": "^17.4.2",
+    "shoukaku": "4.3.0"
+  }
+}

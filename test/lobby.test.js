@@ -2,18 +2,22 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createLobby, createGameEmbed, chooseBotWord, playBotTurn, rollBotWord, refreshDeadChain, sendGameState, cleanupOldEmbeds, eliminatePlayer, handleButton, checkWord, forceEndGame } = require('../src/games/sambungKata');
 const { getLastSyllable } = require('../src/games/syllables');
+const { LOBBY_STALE_MS } = require('../src/config');
+const words = require('../data/words.json');
 const englishWordSet = new Set(require('../data/words.en.json'));
 
 /**
  * Channel palsu cukup untuk createLobby dan update embed.
+ * @param {string} [id] ID channel palsu
  * @returns {object} channel dengan method send
  */
-function makeChannel() {
+function makeChannel(id = 'channel-1') {
   const message = {
+    id,
     edit: async () => message,
     delete: async () => message,
   };
-  return { send: async () => message };
+  return { id, send: async () => message, message };
 }
 
 /**
@@ -28,6 +32,7 @@ function makeActor({ guildId = 'g1', userId = 'host', customId = '' } = {}) {
     user: { id: userId },
     customId,
     channel: makeChannel(),
+    message: { id: 'test-message' },
     reply: async (payload) => payload,
   };
 }
@@ -69,9 +74,9 @@ test('bot memilih kata yang valid dan belum dipakai', () => {
 test('tombol Bahasa mengganti mode lobby ke Inggris', async () => {
   const guildId = 'g-lang';
   const sent = [];
-  const lobbyMessage = { edit: async (payload) => { sent.push(payload); return lobbyMessage; }, delete: async () => lobbyMessage };
+  const lobbyMessage = { id: 'lobby-message', edit: async (payload) => { sent.push(payload); return lobbyMessage; }, delete: async () => lobbyMessage };
   const channel = { send: async (payload) => { sent.push(payload); return lobbyMessage; } };
-  const actor = { guild: { id: guildId }, author: { id: 'host' }, user: { id: 'host' }, channel, reply: async () => null };
+  const actor = { guild: { id: guildId }, author: { id: 'host' }, user: { id: 'host' }, channel, message: lobbyMessage, reply: async () => null };
   const originalRandom = Math.random;
   Math.random = () => 0;
   try {
@@ -96,9 +101,9 @@ test('tombol Bahasa mengganti mode lobby ke Inggris', async () => {
 test('giliran awal diacak dan bot bergerak bila mendapat giliran pertama', async () => {
   const guildId = 'g-random-turn';
   const sent = [];
-  const message = { edit: async (payload) => { sent.push(payload); return message; }, delete: async () => message };
+  const message = { id: 'game-message', edit: async (payload) => { sent.push(payload); return message; }, delete: async () => message };
   const channel = { send: async (payload) => { sent.push(payload); return message; } };
-  const actor = { guild: { id: guildId }, author: { id: 'host' }, user: { id: 'host' }, channel, reply: async () => null };
+  const actor = { guild: { id: guildId }, author: { id: 'host' }, user: { id: 'host' }, channel, message, reply: async () => null };
   const originalRandom = Math.random;
   Math.random = () => 0.99;
   try {
@@ -115,12 +120,150 @@ test('giliran awal diacak dan bot bergerak bila mendapat giliran pertama', async
   }
 });
 
+test('orang lain tidak bisa menghentikan lobby sebelum batas waktu', async () => {
+  const guildId = 'g-stale-fresh';
+  const channel = makeChannel('channel-game');
+  const actor = { guild: { id: guildId }, author: { id: 'host' }, channel, reply: async () => null };
+  try {
+    await createLobby(actor);
+    const reply = await forceEndGame({ guild: { id: guildId }, author: { id: 'other' }, reply: async (content) => content });
+    assert.match(String(reply), /Hanya host yang bisa menghentikan lobby/);
+  } finally {
+    await forceEndGame({ guild: { id: guildId }, author: { id: 'host' }, reply: async () => null });
+  }
+});
+
+test('orang lain bisa menghentikan lobby setelah 2 menit', async () => {
+  const guildId = 'g-stale-old';
+  const channel = makeChannel('channel-game');
+  const actor = { guild: { id: guildId }, author: { id: 'host' }, channel, reply: async () => null };
+  const originalNow = Date.now;
+  try {
+    Date.now = () => originalNow() - LOBBY_STALE_MS - 1000;
+    await createLobby(actor);
+    Date.now = originalNow;
+    const reply = await forceEndGame({ guild: { id: guildId }, author: { id: 'other' }, reply: async (content) => content });
+    assert.match(String(reply), /Game dihentikan oleh/);
+  } finally {
+    Date.now = originalNow;
+    await forceEndGame({ guild: { id: guildId }, author: { id: 'host' }, reply: async () => null });
+  }
+});
+
+test('game berjalan tetap hanya bisa dihentikan host', async () => {
+  const guildId = 'g-stale-started';
+  const sent = [];
+  const message = { id: 'game-message', edit: async (payload) => { sent.push(payload); return message; }, delete: async () => message };
+  const channel = makeChannel('channel-game');
+  channel.send = async (payload) => { sent.push(payload); return message; };
+  const actor = { guild: { id: guildId }, author: { id: 'host' }, user: { id: 'host' }, channel, message, reply: async () => null };
+  const originalRandom = Math.random;
+  const originalNow = Date.now;
+  Math.random = () => 0;
+  try {
+    Date.now = () => originalNow() - LOBBY_STALE_MS - 1000;
+    await createLobby(actor);
+    Date.now = originalNow;
+    await handleButton({ ...actor, customId: 'sk_add_bot', channelId: 'channel-game' });
+    await handleButton({ ...actor, customId: 'sk_start', channelId: 'channel-game' });
+    const reply = await forceEndGame({ guild: { id: guildId }, author: { id: 'other' }, reply: async (content) => content });
+    assert.match(String(reply), /Hanya host yang bisa menghentikan game/);
+  } finally {
+    Math.random = originalRandom;
+    Date.now = originalNow;
+    await forceEndGame({ guild: { id: guildId }, author: { id: 'host' }, reply: async () => null });
+  }
+});
+
+test('jawaban dari channel lain diabaikan', async () => {
+  const guildId = 'g-cross-channel-answer';
+  const sent = [];
+  const channelGame = makeChannel('channel-game');
+  const channelOther = makeChannel('channel-other');
+  const message = { id: 'game-message', edit: async (payload) => { sent.push(payload); return message; }, delete: async () => message };
+  channelGame.send = async (payload) => { sent.push(payload); return message; };
+  channelOther.send = async (payload) => { sent.push(payload); return message; };
+  const actor = { guild: { id: guildId }, author: { id: 'host' }, user: { id: 'host' }, channel: channelGame, message, reply: async () => null };
+  const originalRandom = Math.random;
+  Math.random = () => 0;
+  try {
+    await createLobby(actor);
+    await handleButton({ ...actor, customId: 'sk_add_bot' });
+    await handleButton({ ...actor, customId: 'sk_start' });
+    const statePayload = sent.find((payload) => payload.embeds?.[0]?.toJSON?.().description?.includes('Kata sebelumnya'));
+    const startWord = statePayload.embeds[0].toJSON().description.match(/Kata sebelumnya:\n## \*\*(.+?)\*\*/)[1].toLowerCase();
+    const expected = getLastSyllable(startWord);
+    const answer = words.find((word) => word !== startWord && word.startsWith(expected) && word.length >= 3);
+    const before = sent.length;
+    const replies = [];
+
+    await checkWord({
+      guild: { id: guildId }, author: { id: 'host' }, channel: channelOther,
+      content: answer,
+      reply: async (content) => { replies.push(content); return { delete: async () => {} }; },
+    });
+
+    assert.equal(replies.length, 0);
+    assert.equal(sent.length, before);
+  } finally {
+    Math.random = originalRandom;
+    await forceEndGame({ guild: { id: guildId }, author: { id: 'host' }, reply: async () => null });
+  }
+});
+
+test('tombol dari pesan basi ditolak', async () => {
+  const guildId = 'g-stale-button';
+  const sent = [];
+  const channelGame = makeChannel('channel-game');
+  channelGame.send = async (payload) => { sent.push(payload); return channelGame.message; };
+  const actor = { guild: { id: guildId }, author: { id: 'host' }, user: { id: 'host' }, channel: channelGame, message: channelGame.message, reply: async () => null };
+  try {
+    await createLobby(actor);
+    const before = sent.length;
+    const replies = [];
+    await handleButton({
+      ...actor,
+      customId: 'sk_join',
+      message: { id: 'stale-message' },
+      reply: async (content) => { replies.push(content); return content; },
+    });
+    assert.match(replies[0].content ?? replies[0], /sudah basi/);
+    assert.equal(sent.length, before);
+  } finally {
+    await forceEndGame({ guild: { id: guildId }, author: { id: 'host' }, reply: async () => null });
+  }
+});
+
+test('tombol dari channel lain ditolak', async () => {
+  const guildId = 'g-cross-channel-button';
+  const sent = [];
+  const channelGame = makeChannel('channel-game');
+  const message = { id: 'game-message', edit: async (payload) => { sent.push(payload); return message; }, delete: async () => message };
+  channelGame.send = async (payload) => { sent.push(payload); return message; };
+  const actor = { guild: { id: guildId }, author: { id: 'host' }, user: { id: 'host' }, channel: channelGame, message, reply: async () => null };
+  try {
+    await createLobby(actor);
+    const before = sent.length;
+    const replies = [];
+    await handleButton({
+      ...actor,
+      customId: 'sk_join',
+      channelId: 'channel-other',
+      reply: async (content) => { replies.push(content); return content; },
+    });
+    assert.match(replies[0].content ?? replies[0], /channel game/);
+    assert.equal(sent.length, before);
+  } finally {
+    await forceEndGame({ guild: { id: guildId }, author: { id: 'host' }, reply: async () => null });
+  }
+});
+
 test('balasan validasi kata salah dihapus otomatis', async () => {
   const guildId = 'g-validation';
   const sent = [];
-  const message = { edit: async (payload) => { sent.push(payload); return message; }, delete: async () => message };
+  const message = { id: 'game-message', edit: async (payload) => { sent.push(payload); return message; }, delete: async () => message };
   const channel = { send: async (payload) => { sent.push(payload); return message; } };
-  const actor = { guild: { id: guildId }, author: { id: 'host' }, user: { id: 'host' }, channel, reply: async () => null };
+  const actor = { guild: { id: guildId }, author: { id: 'host' }, user: { id: 'host' }, channel, message, reply: async () => null };
   const originalRandom = Math.random;
   Math.random = () => 0.99;
   try {

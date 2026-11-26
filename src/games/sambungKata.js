@@ -9,6 +9,7 @@ const {
   LIVES,
   ROLLS,
   TURN_SECONDS,
+  LOBBY_STALE_MS,
   WIN_POINTS,
   START_WORD_MIN_LENGTH,
   START_WORD_MAX_LENGTH,
@@ -169,14 +170,18 @@ function clearGameTimers(game) {
  * Susun state game baru. Dipakai lobby manual dan mode lawan bot.
  * @param {string} guildId ID guild
  * @param {string} hostId ID host
+ * @param {string} channelId ID channel tempat lobby dibuat
  * @param {boolean} botEnabled apakah lawannya bot
+ * @param {number} [now] waktu pembuatan dalam ms, untuk test
  * @returns {object} state game awal
  */
-function createGameState(guildId, hostId, botEnabled = false) {
+function createGameState(guildId, hostId, channelId, botEnabled = false, now = Date.now()) {
   const players = botEnabled ? [hostId, BOT_ID] : [hostId];
   const game = {
     guildId,
     host: hostId,
+    channelId,
+    createdAt: now,
     players,
     botEnabled,
     language: DEFAULT_LANGUAGE,
@@ -564,7 +569,7 @@ async function createLobby(message) {
     return message.reply('❗ Sudah ada lobby atau game yang berjalan di server ini.');
   }
 
-  const game = createGameState(guildId, message.author.id);
+  const game = createGameState(guildId, message.author.id, message.channel.id);
   games.set(guildId, game);
 
   game.lobbyMessage = await message.channel.send({
@@ -596,14 +601,20 @@ async function addBotToLobby(interaction, game) {
 }
 
 /**
- * Hentikan paksa game/lobby. Hanya host yang boleh.
+ * Hentikan paksa game/lobby. Host kapan saja; orang lain hanya boleh menghentikan lobby basi.
  * @param {import('discord.js').Message} message pesan pemicu
  * @returns {Promise<import('discord.js').Message>} balasan bot
  */
 async function forceEndGame(message) {
   const game = games.get(message.guild.id);
   if (!game) return message.reply('❗ Tidak ada game yang berjalan di server ini.');
-  if (message.author.id !== game.host) return message.reply('❌ Hanya host yang bisa menghentikan game.');
+  const isHost = message.author.id === game.host;
+  const elapsed = Date.now() - game.createdAt;
+  const isStaleLobby = !game.started && elapsed >= LOBBY_STALE_MS;
+  if (!isHost && !isStaleLobby) {
+    if (game.started) return message.reply('❌ Hanya host yang bisa menghentikan game.');
+    return message.reply(`❌ Hanya host yang bisa menghentikan lobby. Tunggu ${Math.ceil((LOBBY_STALE_MS - elapsed) / 1000)} detik.`);
+  }
 
   clearGameTimers(game);
   game.ended = true;
@@ -757,7 +768,7 @@ async function exitGame(interaction, game) {
 }
 
 /**
- * Arahkan tombol game ke handler yang sesuai.
+ * Arahkan tombol game ke handler yang sesuai. Tombol harus berasal dari pesan aktif.
  * @param {import('discord.js').ButtonInteraction} interaction interaksi tombol
  * @returns {Promise<void>} selesai setelah aksi tombol diproses
  */
@@ -765,6 +776,13 @@ async function handleButton(interaction) {
   const game = games.get(interaction.guild.id);
   if (!game || game.ended) {
     return interaction.reply({ content: '❗ Tidak ada game yang berjalan.', flags: MessageFlags.Ephemeral });
+  }
+  if (interaction.channelId && interaction.channelId !== game.channelId) {
+    return interaction.reply({ content: '❌ Tombol ini hanya bisa dipakai di channel game.', flags: MessageFlags.Ephemeral });
+  }
+  const activeMessage = game.started ? game.message : game.lobbyMessage;
+  if (!activeMessage?.id || interaction.message?.id !== activeMessage.id) {
+    return interaction.reply({ content: '❌ Tombol ini sudah basi.', flags: MessageFlags.Ephemeral });
   }
 
   switch (interaction.customId) {
@@ -790,13 +808,14 @@ async function handleButton(interaction) {
 }
 
 /**
- * Proses jawaban kata dari chat saat pemain sedang bergiliran.
+ * Proses jawaban kata dari chat saat pemain sedang bergiliran di channel game.
  * @param {import('discord.js').Message} message pesan dari user
  * @returns {Promise<void>} selesai setelah jawaban diproses
  */
 async function checkWord(message) {
   const game = games.get(message.guild.id);
   if (!game || !game.started || game.ended) return;
+  if (message.channel.id !== game.channelId) return;
   if (message.author.id !== game.players[game.turn]) return;
 
   const answer = message.content.toLowerCase().trim();

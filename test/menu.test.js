@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { sendHelp, sendMusicHelp } = require('../src/menu');
+const { sendHelp, sendMusicHelp, sendMenu, sendInformation, sendUpdateInfo } = require('../src/menu');
 
 /**
  * Pesan palsu untuk test help.
@@ -11,7 +11,7 @@ function makeMessage() {
   return { replies, reply: async (payload) => { replies.push(payload); return payload; } };
 }
 
-test('sendHelp tanpa topik menampilkan pilihan action, game, music, dan kbbi', async () => {
+test('sendHelp tanpa topik tidak menampilkan kbbi', async () => {
   const message = makeMessage();
   await sendHelp(message, '');
   const embed = message.replies[0].embeds[0].toJSON();
@@ -19,8 +19,9 @@ test('sendHelp tanpa topik menampilkan pilihan action, game, music, dan kbbi', a
   assert.match(embed.title, /help — Chize/);
   assert.deepEqual(
     embed.fields.map((field) => field.name),
-    ['Action', 'Minigame', 'Music', 'KBBI'],
+    ['Action', 'Minigame', 'Music'],
   );
+  assert.doesNotMatch(JSON.stringify(embed), /kbbi/i);
   assert.match(embed.fields[0].value, /c!hug/);
   assert.match(embed.fields[0].value, /Contoh: `c!hug @user`/);
 });
@@ -62,4 +63,38 @@ test('sendMusicHelp mencantumkan kontrol dan tombol', async () => {
   assert.match(embed.fields[1].value, /skip/);
   assert.match(embed.fields[1].value, /c!join/);
   assert.match(embed.fields[2].value, /langsung diputar/);
+});
+
+test('sendMenu menampilkan kbbi, tebak angka, information, dan update', async () => {
+  const message = makeMessage();
+  await sendMenu(message);
+  const embed = message.replies[0].embeds[0].toJSON();
+  const serialized = JSON.stringify(embed);
+
+  assert.match(serialized, /c!kbbi/);
+  assert.match(serialized, /c!ta/);
+  assert.match(serialized, /c!information/);
+  assert.match(serialized, /c!update/);
+});
+
+test('sendInformation mencantumkan pembuat dan deskripsi bot', async () => {
+  const message = makeMessage();
+  await sendInformation(message);
+  const embed = message.replies[0].embeds[0].toJSON();
+  const serialized = JSON.stringify(embed);
+
+  assert.match(serialized, /@aruthtale/);
+  assert.match(serialized, /@zennrch/);
+  assert.match(serialized, /instagram\.com\/aruthtale/);
+  assert.match(serialized, /tiktok\.com\/@aruthtale/);
+  assert.match(embed.description, /mini games dan music/);
+});
+
+test('sendUpdateInfo menampilkan daftar pembaruan', async () => {
+  const message = makeMessage();
+  await sendUpdateInfo(message);
+  const embed = message.replies[0].embeds[0].toJSON();
+
+  assert.match(embed.description, /c!ta/);
+  assert.match(embed.description, /c!update/);
 });

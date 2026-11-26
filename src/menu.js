@@ -33,6 +33,7 @@ function sendMenu(message) {
           `\`${PREFIX}sambungkata\` / \`${PREFIX}sk\` — sambung kata`,
           `\`${PREFIX}trivia\` — tebak kata`,
           `\`${PREFIX}tk\` — tebak karakter anime`,
+          `\`${PREFIX}ta\` — tebak angka`,
         ].join('\n'),
       },
       {
@@ -43,6 +44,14 @@ function sendMenu(message) {
         name: '❓ Help',
         value: [
           `\`${PREFIX}help <topik>\` — bantuan topik`,
+        ].join('\n'),
+      },
+      {
+        name: '📚 Lainnya',
+        value: [
+          `\`${PREFIX}kbbi <kata>\` — arti kata`,
+          `\`${PREFIX}information\` — tentang Chize dan pembuat`,
+          `\`${PREFIX}update\` — daftar pembaruan`,
         ].join('\n'),
       },
     )
@@ -76,7 +85,6 @@ function sendHelp(message, topic) {
       { name: 'Action', value: ACTION_COMMAND_LIST },
       { name: 'Minigame', value: `\`${PREFIX}help sk\` / \`${PREFIX}help trivia\` / \`${PREFIX}help tk\`` },
       { name: 'Music', value: `\`${PREFIX}help music\`` },
-      { name: 'KBBI', value: `\`${PREFIX}kbbi <kata>\` — arti kata` },
     );
 
   return message.reply({ embeds: [embed] });
@@ -97,7 +105,7 @@ function sendSkHelp(message) {
         `\`${PREFIX}sambungkata\` / \`${PREFIX}sk\` — buat lobby`,
         'di lobby klik **Tambah Chize** untuk lawan bot',
         'di lobby klik **Bahasa** untuk ganti Indonesia / Inggris',
-        `\`${PREFIX}sk stop\` — hentikan game (host only)`,
+        `\`${PREFIX}sk stop\` — hentikan game (host; lobby basi ≥2 menit boleh siapa pun)`,
       ].join('\n'),
     })
     .setFooter({ text: 'Awalan berikutnya = suku kata terakhir kata sebelumnya (KBBI atau English).' });
@@ -220,6 +228,52 @@ function sendMusicHelp(message) {
   return message.reply({ embeds: [embed] });
 }
 
+// Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
+const UPDATE_NOTES = [
+  `\`${PREFIX}ta\` — tebak angka: normal (1–100), hard (1–200), maksimal 2 pemain bergiliran.`,
+  `\`${PREFIX}information\` — info Chize dan kontak pembuat.`,
+  `\`${PREFIX}update\` — daftar pembaruan tanpa perlu cari changelog.`,
+  `\`${PREFIX}kbbi\` — kini tercantum di \`${PREFIX}menu\`.`,
+];
+
+/**
+ * Kirim informasi bot dan kontak pembuat.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendInformation(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}information — Chize`)
+    .setDescription('Chize adalah bot Discord untuk mini games dan music. Putar lagu dari YouTube atau Spotify, lalu main tebak kata, sambung kata, tebak karakter anime, dan tebak angka.')
+    .addFields({
+      name: '👤 Pembuat',
+      value: [
+        'Instagram: https://instagram.com/aruthtale',
+        'Discord: @zennrch',
+        'TikTok: https://www.tiktok.com/@aruthtale',
+      ].join('\n'),
+    })
+    .setFooter({ text: `Ketik ${PREFIX}menu untuk daftar command.` });
+
+  return message.reply({ embeds: [embed] });
+}
+
+/**
+ * Kirim daftar pembaruan terbaru Chize.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendUpdateInfo(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}update — Pembaruan Chize`)
+    .setDescription(UPDATE_NOTES.map((note) => `• ${note}`).join('\n'))
+    .setFooter({ text: 'Diperbarui 26 Nov 2026.' });
+
+  return message.reply({ embeds: [embed] });
+}
+
 module.exports = {
   sendMenu,
   sendHelp,
@@ -228,4 +282,6 @@ module.exports = {
   sendTriviaHelp,
   sendCharacterHelp,
   sendMusicHelp,
+  sendInformation,
+  sendUpdateInfo,
 };

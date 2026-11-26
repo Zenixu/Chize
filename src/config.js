@@ -3,6 +3,7 @@ const PREFIX = 'c!';
 const LIVES = 3;
 const ROLLS = 3;
 const TURN_SECONDS = 30;
+const LOBBY_STALE_MS = 120000;
 const WIN_POINTS = 150;
 const START_WORD_MIN_LENGTH = 4;
 const START_WORD_MAX_LENGTH = 8;
@@ -26,6 +27,7 @@ module.exports = {
   LIVES,
   ROLLS,
   TURN_SECONDS,
+  LOBBY_STALE_MS,
   WIN_POINTS,
   START_WORD_MIN_LENGTH,
   START_WORD_MAX_LENGTH,

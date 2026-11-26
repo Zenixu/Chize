@@ -2,7 +2,7 @@ require('dotenv').config();
 
 const { Client, GatewayIntentBits, MessageFlags } = require('discord.js');
 const { PREFIX } = require('./src/config');
-const { sendMenu, sendHelp, sendSkHelp, sendActionHelp, sendTriviaHelp, sendCharacterHelp, sendMusicHelp } = require('./src/menu');
+const { sendMenu, sendHelp, sendSkHelp, sendActionHelp, sendTriviaHelp, sendCharacterHelp, sendMusicHelp, sendInformation, sendUpdateInfo } = require('./src/menu');
 const { sendKbbiDefinition } = require('./src/kbbi');
 const { createLobby, handleButton, checkWord, forceEndGame } = require('./src/games/sambungKata');
 const {
@@ -16,6 +16,12 @@ const {
   handleInteraction: handleCharacterInteraction,
   handleMessage: handleCharacterMessage,
 } = require('./src/games/tebakKarakter');
+const {
+  createLobby: createNumberLobby,
+  handleInteraction: handleNumberInteraction,
+  handleMessage: handleNumberMessage,
+  stopGame: stopNumberGame,
+} = require('./src/games/tebakAngka');
 const { ACTION_NAMES, handleAction } = require('./src/actions');
 const { initMusic, handlePlay, handleMusicCommand, handleMusicInteraction } = require('./src/music');
 
@@ -38,6 +44,15 @@ client.on('messageCreate', async (message) => {
     if (message.author.bot || !message.guild) return;
 
     const content = message.content.trim();
+    if (content === `${PREFIX}ta stop`) {
+      await stopNumberGame(message);
+      return;
+    }
+    if (content === `${PREFIX}ta`) {
+      await createNumberLobby(message);
+      return;
+    }
+    if (await handleNumberMessage(message)) return;
     if (content === `${PREFIX}tk`) {
       await createCharacterLobby(message);
       return;
@@ -73,6 +88,14 @@ client.on('messageCreate', async (message) => {
     }
     if (content === `${PREFIX}menu`) {
       await sendMenu(message);
+      return;
+    }
+    if (content === `${PREFIX}information`) {
+      await sendInformation(message);
+      return;
+    }
+    if (content === `${PREFIX}update` || content === `${PREFIX}infoupdate`) {
+      await sendUpdateInfo(message);
       return;
     }
     if (content === `${PREFIX}sambungkata` || content === `${PREFIX}sk`) {
@@ -123,6 +146,17 @@ client.on('messageCreate', async (message) => {
 });
 
 client.on('interactionCreate', async (interaction) => {
+  if (interaction.isChatInputCommand?.()) {
+    try {
+      if (interaction.commandName === 'help') await sendHelp(interaction, '');
+      else if (interaction.commandName === 'menu') await sendMenu(interaction);
+      else if (interaction.commandName === 'information') await sendInformation(interaction);
+    } catch (error) {
+      console.error('Gagal memproses slash command:', error);
+    }
+    return;
+  }
+
   const isMusicControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
     && interaction.customId?.startsWith('music_');
   const isGameButton = interaction.isButton?.() && interaction.customId?.startsWith('sk_');
@@ -130,12 +164,15 @@ client.on('interactionCreate', async (interaction) => {
     && interaction.customId?.startsWith('trivia_');
   const isCharacterControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
     && interaction.customId?.startsWith('tk_');
-  if (!isMusicControl && !isGameButton && !isTriviaControl && !isCharacterControl) return;
+  const isNumberControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
+    && interaction.customId?.startsWith('ta_');
+  if (!isMusicControl && !isGameButton && !isTriviaControl && !isCharacterControl && !isNumberControl) return;
 
   try {
     if (isMusicControl) await handleMusicInteraction(interaction);
     else if (isTriviaControl) await handleTriviaInteraction(interaction);
     else if (isCharacterControl) await handleCharacterInteraction(interaction);
+    else if (isNumberControl) await handleNumberInteraction(interaction);
     else await handleButton(interaction);
   } catch (error) {
     if (!STALE_INTERACTION_CODES.has(error?.code)) {

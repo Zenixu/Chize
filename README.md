@@ -53,7 +53,7 @@ Tanpa `Message Content Intent`, gateway menolak koneksi dengan `Used disallowed 
 - `c!sambungkata` / `c!sk` — buat lobby.
 - Di lobby klik **Tambah Chize 🤖** sebelum **Start 🚀** untuk lawan bot.
 - Di lobby klik **Bahasa** untuk ganti mode Indonesia / Inggris (host saja).
-- `c!sk stop` — hentikan game (host saja).
+- `c!sk stop` — hentikan game (host; lobby basi ≥2 menit boleh dihentikan siapa pun, game berjalan tetap host saja).
 
 Tombol lobby: Join, Leave, Tambah Chize, Bahasa, Start. Tombol game: Roll (maks 3, hanya mengganti kata, waktu tidak di-reset), Exit.
 

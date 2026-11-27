@@ -2,4 +2,6 @@
 node_modules
 lavalink-plugins/
 lavalink/youtube-cookies.txt
+lavalink/Lavalink.jar
+lavalink/plugins/
 tmp/

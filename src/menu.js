@@ -34,6 +34,8 @@ function sendMenu(message) {
           `\`${PREFIX}trivia\` — tebak kata`,
           `\`${PREFIX}tk\` — tebak karakter anime`,
           `\`${PREFIX}ta\` — tebak angka`,
+          `\`${PREFIX}ship @userA @userB\` — skor cocok`,
+          `\`${PREFIX}tod\` — truth or dare`,
         ].join('\n'),
       },
       {
@@ -72,6 +74,9 @@ function sendHelp(message, topic) {
   if (topic === 'trivia') return sendTriviaHelp(message);
   if (topic === 'tk') return sendCharacterHelp(message);
   if (topic === 'action') return sendActionHelp(message);
+  if (topic === 'ta') return sendTebakAngkaHelp(message);
+  if (topic === 'ship') return sendShipHelp(message);
+  if (topic === 'tod') return sendTodHelp(message);
 
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
@@ -83,7 +88,13 @@ function sendHelp(message, topic) {
     )
     .addFields(
       { name: 'Action', value: ACTION_COMMAND_LIST },
-      { name: 'Minigame', value: `\`${PREFIX}help sk\` / \`${PREFIX}help trivia\` / \`${PREFIX}help tk\`` },
+      {
+        name: 'Minigame',
+        value: [
+          `\`${PREFIX}help sk\`, \`${PREFIX}help trivia\`, \`${PREFIX}help tk\``,
+          `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\``,
+        ].join('\n'),
+      },
       { name: 'Music', value: `\`${PREFIX}help music\`` },
     );
 
@@ -228,9 +239,83 @@ function sendMusicHelp(message) {
   return message.reply({ embeds: [embed] });
 }
 
+/**
+ * Kirim detail command tebak angka.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendTebakAngkaHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x00ff99)
+    .setTitle(`${PREFIX}help ta — Tebak Angka`)
+    .addFields({
+      name: '📌 Command dan aturan',
+      value: [
+        `\`${PREFIX}ta\` — buat lobby; pilih mode normal (1–100) atau hard (1–200)`,
+        'Maksimal 2 pemain. Host masuk otomatis, pemain kedua klik Join.',
+        'Tebak angka di chat bergiliran. Tebakan salah menyempitkan rentang.',
+        'Tidak ada batas waktu.',
+        `\`${PREFIX}ta stop\` — hentikan game (host; lobby basi ≥2 menit boleh siapa pun)`,
+      ].join('\n'),
+    });
+  return message.reply({ embeds: [embed] });
+}
+
+/**
+ * Kirim detail command ship.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendShipHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0xff5e8a)
+    .setTitle(`${PREFIX}help ship — Skor Cocok`)
+    .addFields({
+      name: '📌 Command',
+      value: [
+        `\`${PREFIX}ship @user\` — pasangkan akun kamu dengan user itu`,
+        `\`${PREFIX}ship @userA @userB\` — pasangkan dua user`,
+        `\`${PREFIX}ship random\` — pasangkan kamu dengan user acak di server`,
+      ].join('\n'),
+    }, {
+      name: '💞 Hasil',
+      value: [
+        'Skor 0–100 dihitung dari hash ID, stabil untuk pasangan sama.',
+        'Label: strangers, acquaintances, friends, best friends, as lovers, meant to be.',
+        'Bot mengirim kartu PNG; bila gagal, kirim embed biasa.',
+      ].join('\n'),
+    });
+  return message.reply({ embeds: [embed] });
+}
+
+/**
+ * Kirim detail command truth or dare.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendTodHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x9b59b6)
+    .setTitle(`${PREFIX}help tod — Truth or Dare`)
+    .addFields({
+      name: '📌 Command dan tombol',
+      value: [
+        `\`${PREFIX}tod\` — buat sesi; klik **Truth** atau **Dare** untuk pertanyaan`,
+        'Tombol **18+** mengaktifkan pertanyaan berflag; default mati.',
+        'Tombol **18+** dan **Stop** hanya untuk host.',
+        `\`${PREFIX}tod stop\` — hentikan sesi dan hapus embed`,
+        'Pertanyaan Bahasa Indonesia dari dataset MIT yang diterjemahkan.',
+      ].join('\n'),
+    });
+  return message.reply({ embeds: [embed] });
+}
+
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
   `\`${PREFIX}ta\` — tebak angka: normal (1–100), hard (1–200), maksimal 2 pemain bergiliran.`,
+  `\`${PREFIX}ship\` — skor cocok lewat kartu PNG; \`@user\`, dua user, atau \`random\`.`,
+  `\`${PREFIX}tod\` — truth or dare Bahasa Indonesia dengan opsi 18+.`,
+  `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\` — panduan game baru.`,
   `\`${PREFIX}information\` — info Chize dan kontak pembuat.`,
   `\`${PREFIX}update\` — daftar pembaruan tanpa perlu cari changelog.`,
   `\`${PREFIX}kbbi\` — kini tercantum di \`${PREFIX}menu\`.`,
@@ -282,6 +367,9 @@ module.exports = {
   sendTriviaHelp,
   sendCharacterHelp,
   sendMusicHelp,
+  sendTebakAngkaHelp,
+  sendShipHelp,
+  sendTodHelp,
   sendInformation,
   sendUpdateInfo,
 };

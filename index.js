@@ -22,21 +22,27 @@ const {
   handleMessage: handleNumberMessage,
   stopGame: stopNumberGame,
 } = require('./src/games/tebakAngka');
+const { handleShip } = require('./src/games/ship');
+const {
+  handleCommand: handleTodCommand,
+  handleInteraction: handleTodInteraction,
+} = require('./src/games/truthOrDare');
 const { ACTION_NAMES, handleAction } = require('./src/actions');
 const { initMusic, handlePlay, handleMusicCommand, handleMusicInteraction } = require('./src/music');
 
 // Kode Discord untuk interaksi yang sudah kedaluwarsa atau sudah dijawab.
 const STALE_INTERACTION_CODES = new Set([10062, 40060]);
 
-// Hanya butuh isi pesan; tidak meminta member/presence supaya intents tetap minimal.
-const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.MessageContent,
-    GatewayIntentBits.GuildVoiceStates,
-  ],
-});
+// GuildMembers dipakai c!ship random. Harus diaktifkan di Developer Portal dulu,
+// kalau tidak client akan ditolak dengan "Used disallowed intents".
+const intents = [
+  GatewayIntentBits.Guilds,
+  GatewayIntentBits.GuildMessages,
+  GatewayIntentBits.MessageContent,
+  GatewayIntentBits.GuildVoiceStates,
+];
+if (process.env.ENABLE_GUILD_MEMBERS === '1') intents.push(GatewayIntentBits.GuildMembers);
+const client = new Client({ intents });
 initMusic(client);
 
 client.on('messageCreate', async (message) => {
@@ -53,6 +59,11 @@ client.on('messageCreate', async (message) => {
       return;
     }
     if (await handleNumberMessage(message)) return;
+    if (content === `${PREFIX}ship` || content.startsWith(`${PREFIX}ship `)) {
+      await handleShip(message);
+      return;
+    }
+    if (await handleTodCommand(message)) return;
     if (content === `${PREFIX}tk`) {
       await createCharacterLobby(message);
       return;
@@ -166,13 +177,15 @@ client.on('interactionCreate', async (interaction) => {
     && interaction.customId?.startsWith('tk_');
   const isNumberControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
     && interaction.customId?.startsWith('ta_');
-  if (!isMusicControl && !isGameButton && !isTriviaControl && !isCharacterControl && !isNumberControl) return;
+  const isTodControl = interaction.isButton?.() && interaction.customId?.startsWith('tod_');
+  if (!isMusicControl && !isGameButton && !isTriviaControl && !isCharacterControl && !isNumberControl && !isTodControl) return;
 
   try {
     if (isMusicControl) await handleMusicInteraction(interaction);
     else if (isTriviaControl) await handleTriviaInteraction(interaction);
     else if (isCharacterControl) await handleCharacterInteraction(interaction);
     else if (isNumberControl) await handleNumberInteraction(interaction);
+    else if (isTodControl) await handleTodInteraction(interaction);
     else await handleButton(interaction);
   } catch (error) {
     if (!STALE_INTERACTION_CODES.has(error?.code)) {

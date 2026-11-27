@@ -1,6 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { sendHelp, sendMusicHelp, sendMenu, sendInformation, sendUpdateInfo } = require('../src/menu');
+const {
+  sendHelp,
+  sendMusicHelp,
+  sendMenu,
+  sendInformation,
+  sendUpdateInfo,
+  sendTebakAngkaHelp,
+  sendShipHelp,
+  sendTodHelp,
+} = require('../src/menu');
 
 /**
  * Pesan palsu untuk test help.
@@ -73,6 +82,8 @@ test('sendMenu menampilkan kbbi, tebak angka, information, dan update', async ()
 
   assert.match(serialized, /c!kbbi/);
   assert.match(serialized, /c!ta/);
+  assert.match(serialized, /c!ship/);
+  assert.match(serialized, /c!tod/);
   assert.match(serialized, /c!information/);
   assert.match(serialized, /c!update/);
 });
@@ -97,4 +108,19 @@ test('sendUpdateInfo menampilkan daftar pembaruan', async () => {
 
   assert.match(embed.description, /c!ta/);
   assert.match(embed.description, /c!update/);
+});
+
+test('topik help ta, ship, dan tod tersedia', async () => {
+  const cases = [
+    [sendTebakAngkaHelp, /help ta/, /hard \(1–200\)/],
+    [sendShipHelp, /help ship/, /c!ship random/],
+    [sendTodHelp, /help tod/, /18\+/],
+  ];
+  for (const [sender, title, body] of cases) {
+    const message = makeMessage();
+    await sender(message);
+    const embed = message.replies[0].embeds[0].toJSON();
+    assert.match(embed.title, title);
+    assert.match(JSON.stringify(embed), body);
+  }
 });

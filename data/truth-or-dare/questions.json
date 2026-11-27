@@ -1,0 +1,1179 @@
+{
+  "source": "party-game-sentences 1.2.10, MIT, Copyright (c) 2023 brunolepis — terjemahan Indonesia",
+  "truth": [
+    {
+      "text": "Pernahkah kamu menyontek saat ujian?",
+      "adult": false
+    },
+    {
+      "text": "Apa ketakutan terbesarmu?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berbohong kepada sahabatmu?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di depan umum?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu mencuri sesuatu?",
+      "adult": false
+    },
+    {
+      "text": "Apa bakat rahasiamu?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu menguping pembicaraan seseorang?",
+      "adult": false
+    },
+    {
+      "text": "Apa kebiasaan kecil yang kamu sukai tapi malu mengakuinya?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu buang air kecil di kolam renang?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di depan orang tuamu?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu ketahuan mengupil?",
+      "adult": false
+    },
+    {
+      "text": "Apa mimpi teraneh yang pernah kamu alami?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berbuat curang dalam suatu permainan?",
+      "adult": false
+    },
+    {
+      "text": "Apa kebiasaanmu yang paling menyebalkan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu selingkuh dari pasangan?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu katakan di depan orang yang kamu sukai?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berpura-pura sakit untuk menghindari sesuatu?",
+      "adult": false
+    },
+    {
+      "text": "Apa hadiah terburuk yang pernah kamu terima?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu merusak sesuatu dan menyalahkan orang lain?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu unggah di media sosial?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berbohong tentang usia kamu?",
+      "adult": false
+    },
+    {
+      "text": "Apa penyesalan terbesarmu?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berbuat curang saat bermain papan?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan demi uang?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu mencuri uang dari dompet seseorang?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat mabuk?",
+      "adult": true
+    },
+    {
+      "text": "Pernahkah kamu berbohong untuk keluar dari masalah?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal terbodoh yang pernah kamu lakukan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu buang air kecil saat mandi?",
+      "adult": false
+    },
+    {
+      "text": "Apa nama panggilanmu yang paling memalukan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu melakukan cheat di konsol game?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal teraneh yang pernah kamu makan?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat berkencan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berbohong tentang menyelesaikan pekerjaan rumah kamu?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di sekolah?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu selingkuh dalam suatu hubungan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu makan sesuatu dari lantai?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berbuat curang saat bermain game bersama teman?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di sebuah pesta?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berbohong kepada gurumu?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat sendirian di rumah?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu menyontek dalam permainan olahraga?",
+      "adult": false
+    },
+    {
+      "text": "Apa momen olahraga yang paling memalukan menurut kamu?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berbuat curang dalam suatu taruhan?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di pertemuan keluarga?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berbuat curang dalam sebuah kompetisi?",
+      "adult": false
+    },
+    {
+      "text": "Apa momen sekolahmu yang paling memalukan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu naksir tokoh fiksi?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di depan seorang selebriti?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu sengaja memakai kaus kaki yang tidak serasi?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal teraneh yang pernah kamu lakukan saat tidur sambil berjalan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu ketahuan berbicara pada diri sendiri?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di luar negeri?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja mengirim SMS ke orang yang salah?",
+      "adult": false
+    },
+    {
+      "text": "Apa ketakutan paling konyol yang kamu miliki?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu tertawa terbahak-bahak hingga kencing di celana?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di depan hewan peliharaanmu?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu berpura-pura menjadi selebriti untuk mendapatkan perlakuan khusus?",
+      "adult": false
+    },
+    {
+      "text": "Apa rumor teraneh yang pernah kamu dengar tentang dirimu?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu makan sesuatu yang tidak biasa dan menikmatinya?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di media sosial?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu kentut di dalam lift dan menyalahkan orang lain?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat reuni keluarga?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja masuk ke toilet yang salah?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu katakan saat wawancara kerja?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu ketahuan melakukan sesuatu yang ilegal?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di acara pencarian bakat sekolah?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di toilet umum?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu mengirim SMS ke orang yang salah dan berpura-pura itu disengaja?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat bernyanyi karaoke?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu tertawa tak terkendali di saat-saat serius?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat bekerja?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja masuk ke kelas yang salah?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di dalam lift yang penuh sesak?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu terjebak di toilet umum?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di depan orang yang kamu sukai?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu tertawa terbahak-bahak hingga mendengus?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di taman hiburan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu tersandung dan jatuh di tempat umum?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat video call?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu menertawakan sebuah lelucon tanpa memahaminya?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di pesta pernikahan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu mendengus sambil menertawakan sesuatu yang lucu?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat konser?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu tertawa terbahak-bahak hingga air mata mengalir di wajah kamu?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di toko kelontong?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja masuk ke bioskop yang salah?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat berada di restoran?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat pertemuan sekolah?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di acara olahraga?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di bioskop?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat berbicara di depan umum?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat berolahraga?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan di pesta ulang tahun?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat karyawisata sekolah?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja masuk ke rumah atau apartemen yang salah?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menaiki roller coaster?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri pesta pernikahan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja menabrak tiang atau pohon saat mengirim pesan?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat berada di taman hiburan?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat melakukan video call?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat liburan keluarga?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja masuk ke pintu yang tertutup tanpa memperhatikan?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat presentasi di sekolah?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat berbelanja di mall?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja masuk ke pintu putar tanpa menyadarinya?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri konser?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat dalam perjalanan?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja masuk ke toko yang tutup karena mengira toko itu buka?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menonton pertandingan olahraga?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat berada di kolam renang atau pantai?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja masuk ke kelas yang salah selama sekolah?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat perayaan hari raya?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri acara wisuda?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat berbelanja?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat wawancara kerja?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat berada di museum?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat mengendarai sepeda?",
+      "adult": false
+    },
+    {
+      "text": "Pernahkah kamu secara tidak sengaja masuk ke toilet umum yang tertutup?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat mengikuti ujian sekolah?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat orientasi kerja?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat memberikan presentasi?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat berada di ruang praktik dokter?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri bursa kerja?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri pertemuan bisnis?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat mengikuti sesi pelatihan kerja?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri acara networking?",
+      "adult": false
+    },
+    {
+      "text": "Hal paling memalukan apa yang pernah kamu lakukan saat dalam perjalanan bisnis?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri konferensi?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat makan siang bisnis?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri pesta perusahaan?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat mengikuti aktivitas membangun tim?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat mengikuti pelatihan perusahaan?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri retret perusahaan?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri jamuan makan malam bisnis?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri retret pengembangan tim?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat melakukan panggilan konferensi bisnis?",
+      "adult": false
+    },
+    {
+      "text": "Apa hal paling memalukan yang pernah kamu lakukan saat menghadiri lokakarya bisnis?",
+      "adult": false
+    }
+  ],
+  "dare": [
+    {
+      "text": "Nyanyikan sebuah lagu dengan suara keras di depan umum.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan handstand selama 10 detik.",
+      "adult": false
+    },
+    {
+      "text": "Makan sesendok mustard.",
+      "adult": false
+    },
+    {
+      "text": "Kirim pesan kepada orang yang kamu sukai dan beri tahu dia bahwa kamu menyukainya.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan tarian ayam di depan semua orang.",
+      "adult": false
+    },
+    {
+      "text": "Bicaralah dengan aksen asing selama satu jam berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Biarkan seseorang menggambar wajah lucu di perut kamu dengan spidol.",
+      "adult": false
+    },
+    {
+      "text": "Panggil nomor acak dan nyanyikan sebuah lagu untuk mereka.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan gerakan meroda di tempat ramai.",
+      "adult": false
+    },
+    {
+      "text": "Bicaralah dalam gerakan lambat selama 10 menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Makan sesendok saus pedas.",
+      "adult": false
+    },
+    {
+      "text": "Biarkan seseorang menggelitik kamu selama satu menit.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan tarian konyol di tengah jalan.",
+      "adult": false
+    },
+    {
+      "text": "Biarkan seseorang memberimu wedgie.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu anak-anak dengan mulut penuh air.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan gerakan belly flop di kolam.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan pakaian kamu terbalik selama sisa permainan.",
+      "adult": false
+    },
+    {
+      "text": "Menari seperti robot selama satu menit.",
+      "adult": false
+    },
+    {
+      "text": "Biarkan seseorang memberi kamu tumpangan.",
+      "adult": false
+    },
+    {
+      "text": "Makan sesendok mayones.",
+      "adult": false
+    },
+    {
+      "text": "Biarkan seseorang membaca pesan teks kamu dengan lantang.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan handstand sambil meminum segelas air.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan sepatu kamu dengan kaki yang salah selama satu jam berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan Macarena di tempat umum.",
+      "adult": false
+    },
+    {
+      "text": "Biarkan seseorang merombak kamu hanya dengan menggunakan tisu toilet.",
+      "adult": false
+    },
+    {
+      "text": "Bicaralah dengan aksen Inggris selama 10 menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Makan sesendok bawang mentah.",
+      "adult": false
+    },
+    {
+      "text": "Berdirilah di sudut dan nyanyikan \"I'm a Little Teapot\".",
+      "adult": false
+    },
+    {
+      "text": "Biarkan seseorang memberimu keinginan basah.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan tarian benang di tempat ramai.",
+      "adult": false
+    },
+    {
+      "text": "Makanlah sesendok saus tomat.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan split dan tahan selama 10 detik.",
+      "adult": false
+    },
+    {
+      "text": "Bicaralah dengan orang asing secara acak selama lima menit.",
+      "adult": false
+    },
+    {
+      "text": "Bicaralah dengan suara bernada tinggi selama satu jam berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Berjalanlah dengan tangan kamu selama kamu bisa.",
+      "adult": false
+    },
+    {
+      "text": "Biarkan seseorang memberi kamu gaya rambut yang lucu.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan sebuah lagu dengan mulut tertutup.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan tarian cacing di lantai.",
+      "adult": false
+    },
+    {
+      "text": "Bicaralah seperti bayi selama 10 menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Biarkan seseorang menggambar kumis di wajah kamu dengan spidol.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan moonwalk di tempat umum.",
+      "adult": false
+    },
+    {
+      "text": "Makanlah sesendok cabai pedas.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan baju kamu luar dalam selama sisa pertandingan.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan jalan-jalan konyol di jalan.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan peragaan ulang dramatis adegan film favorit kamu.",
+      "adult": false
+    },
+    {
+      "text": "Makanlah sesendok selai kacang dan cobalah menyanyikan sebuah lagu.",
+      "adult": false
+    },
+    {
+      "text": "Bacakan puisi tentang sayuran favorit kamu.",
+      "adult": false
+    },
+    {
+      "text": "Berikan kesan terbaik kamu terhadap selebriti terkenal.",
+      "adult": false
+    },
+    {
+      "text": "Pergilah ke luar dan teriakkan, \"Saya suka acar!\" sekeras yang kamu bisa.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan penutup mata dan cobalah menggambar potret diri.",
+      "adult": false
+    },
+    {
+      "text": "Menarilah seolah-olah tidak ada orang yang menonton selama satu menit di tempat ramai.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan pakaian kamu terbalik dan bicaralah secara terbalik selama 15 menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan handstand dan ucapkan alfabet secara terbalik.",
+      "adult": false
+    },
+    {
+      "text": "Adakan pertunjukan boneka dengan menggunakan kaus kaki sebagai bonekanya.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer dalam bahasa yang dibuat-buat.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah breakdance atau lakukan gerakan tarian yang keren.",
+      "adult": false
+    },
+    {
+      "text": "Bertindak seperti ayam selama lima menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Ambil selfie dengan orang asing secara acak.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan pakaian dalam kamu di atas celana kamu selama satu jam berikutnya.",
+      "adult": true
+    },
+    {
+      "text": "Lakukan tarian interpretatif yang lucu mengikuti lagu acak.",
+      "adult": false
+    },
+    {
+      "text": "Bicaralah dalam sajak selama 10 menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Tutup mata kamu dan cobalah mengidentifikasi tiga buah berbeda berdasarkan rasanya.",
+      "adult": false
+    },
+    {
+      "text": "Berdirilah dengan satu kaki dan nyanyikan alfabet secara terbalik.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan sepatu kamu di tangan kamu selama 20 menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah untuk menyulap tiga objek acak selama satu menit.",
+      "adult": false
+    },
+    {
+      "text": "Bicaralah dengan aksen yang lucu selama sisa permainan.",
+      "adult": false
+    },
+    {
+      "text": "Adakan pertunjukan boneka dengan menggunakan tangan kamu sebagai bonekanya.",
+      "adult": false
+    },
+    {
+      "text": "Bertindak seperti robot selama 10 menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan penutup mata dan coba aplikasikan lipstik tanpa cermin.",
+      "adult": false
+    },
+    {
+      "text": "Bicaralah dalam gerakan lambat selama lima menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan tarian robot dengan semangat semaksimal mungkin.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan penutup mata dan coba ikat tali sepatu kamu secepat mungkin.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan pakaian kamu luar dalam selama sisa permainan.",
+      "adult": false
+    },
+    {
+      "text": "Gunakan kaki kamu untuk makan camilan tanpa menggunakan tangan.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan penutup mata dan coba aplikasikan maskara tanpa cermin.",
+      "adult": false
+    },
+    {
+      "text": "Menarilah seperti balerina atau penari balet selama lima menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah menyentuh jari-jari kaki tanpa menekuk lutut saat menyanyikan sebuah lagu.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan trik sulap menggunakan benda acak.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan penutup mata dan cobalah menggambar diri kamu sendiri.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu mundur sebaik mungkin.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan trik sulap dengan menggunakan kartu remi.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan penutup mata dan coba aplikasikan cat kuku tanpa cermin.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer dalam bahasa asing pilihan kamu.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan trik sulap menggunakan koin.",
+      "adult": false
+    },
+    {
+      "text": "Berjalan mundur selama lima menit berikutnya.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah breakdance atau lakukan gerakan breakdance.",
+      "adult": false
+    },
+    {
+      "text": "Gunakan jari kaki kamu untuk menulis nama kamu di lantai atau tanah.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer dengan mulut penuh air.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah hula hoop selama satu menit tanpa menjatuhkannya.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan rutinitas stand-up comedy selama satu menit.",
+      "adult": false
+    },
+    {
+      "text": "Gunakan lutut kamu untuk memakan camilan tanpa menggunakan tangan.",
+      "adult": false
+    },
+    {
+      "text": "Ucapkan alfabet mundur secepat yang kamu bisa.",
+      "adult": false
+    },
+    {
+      "text": "Peragakan adegan dari film dengan gerak tubuh dan ekspresi yang berlebihan.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan tarian konyol hanya dengan menggunakan kaki kamu.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan penutup mata dan coba sentuh hidung kamu dengan lidah.",
+      "adult": false
+    },
+    {
+      "text": "Bertingkahlah seperti pantomim selama lima menit berikutnya tanpa berbicara.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer dengan lidah kamu menjulur sepanjang waktu.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan pose yoga yang belum pernah kamu coba sebelumnya.",
+      "adult": false
+    },
+    {
+      "text": "Ucapkan twister lidah lima kali tanpa tersandung.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan handstand dan tahan selama kamu bisa.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan trik sulap menggunakan setumpuk kartu.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah untuk menyeimbangkan buku di kepala kamu sambil berjalan dalam garis lurus.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer sambil melakukan jumping jack.",
+      "adult": false
+    },
+    {
+      "text": "Bertindak seperti robot selama lima menit berikutnya, bergerak secara mekanis.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan penutup mata dan cobalah menggambar sebuah bangunan terkenal.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan tarian lucu dengan menggunakan ekspresi wajah yang berlebihan.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah untuk menyentuhkan lidah ke dagu sambil menyanyikan lagu anak-anak.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan penutup mata dan coba kenakan baju tanpa bantuan.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan trik sulap menggunakan koin atau benda kecil.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah menyentuh jari-jari kaki kamu sambil melompat dengan satu kaki.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan split (dengan aman) atau melakukan tendangan tinggi.",
+      "adult": false
+    },
+    {
+      "text": "Kenakan penutup mata dan coba ikat dasi tanpa bantuan.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer dengan mulut penuh krim kocok.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan jalan atau tarian lucu dengan gerakan lengan yang berlebihan.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan headstand dan tahan selama kamu bisa.",
+      "adult": false
+    },
+    {
+      "text": "Bertingkahlah seperti pantomim selama lima menit berikutnya, menirukan aktivitas sehari-hari.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan gerakan meroda atau handstand.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan tarian interpretatif dengan suara atau ketukan acak.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer hanya dengan menggunakan suara binatang, bukan kata-kata.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan gerakan tarian cacing melintasi ruangan.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan rutinitas komedi improvisasi selama satu menit.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer sambil melompat dengan satu kaki.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan push-up handstand ke dinding.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan monolog dramatis dengan menggunakan benda-benda rumah tangga acak sebagai penyangga.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah untuk menyeimbangkan sapu di jari kamu selama satu menit.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer hanya dengan menggunakan mulut sebagai instrumennya (beatboxing).",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan pose backbend atau bridge.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan rap improvisasi tentang objek acak di dalam ruangan.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer sambil melakukan tarian konyol dengan tangan dan kaki kamu.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan split penuh (aman) atau lompat tinggi.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan pertunjukan boneka dadakan dengan menggunakan tangan kamu sebagai bonekanya.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer sambil melakukan tarian lucu dengan pinggul kamu.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan headstand dan membacakan puisi sambil terbalik.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan gerakan karate atau kungfu dengan efek suara.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer hanya dengan menggunakan suara omong kosong, bukan lirik.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan handstand dan tahan sambil melafalkan twister lidah.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan pembacaan dramatis meme internet lucu atau video viral.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer sambil melakukan jalan konyol dengan langkah berlebihan.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan lompatan atau putaran terpisah sambil menyenandungkan sebuah lagu.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan rap gaya bebas tentang objek acak di dalam ruangan.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah untuk menyeimbangkan buku di kepala kamu sambil melakukan tarian konyol.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer hanya dengan berbisik.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan handstand dan tahan sambil menghitung mundur dari 10.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan tarian interpretatif mengikuti musik klasik acak.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer sambil melakukan tayangan lucu selebriti terkenal.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan tarian lucu dengan ekspresi wajah dan gerakan lengan yang berlebihan.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer sambil melakukan tarian konyol dengan bahu kamu.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan headstand dan tahan sambil melafalkan twister lidah secara acak.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan trik sulap menggunakan setumpuk kartu dan benda acak dari ruangan.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer sambil melakukan tarian lucu dengan lutut.",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan handstand dan tahan sambil menceritakan fakta acak tentang diri kamu.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan monolog dramatis dengan menggunakan peralatan dapur acak sebagai penyangga.",
+      "adult": false
+    },
+    {
+      "text": "Nyanyikan lagu populer hanya dengan menggunakan nafas sebagai instrumennya (beatboxing).",
+      "adult": false
+    },
+    {
+      "text": "Cobalah melakukan pose backbend atau bridge sambil melafalkan twister lidah.",
+      "adult": false
+    },
+    {
+      "text": "Lakukan rap improvisasi tentang istilah atau jargon bisnis acak.",
+      "adult": false
+    }
+  ]
+}

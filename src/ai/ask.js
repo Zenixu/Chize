@@ -21,6 +21,7 @@ const {
 } = require('../config');
 const { createLlmGate } = require('./gate');
 const { buildContext } = require('./context');
+const { applyStyle, styleLine } = require('./style');
 
 const MEMORY_PATH = path.join(__dirname, '..', '..', 'data', 'ai', 'user-memory.json');
 const LANGUAGE_CODES = {
@@ -31,7 +32,7 @@ const LANGUAGE_CODES = {
 };
 const RETRYABLE_CODES = new Set(['ECONNRESET', 'ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT']);
 const EMPATHY_PATTERN = /(bunuh diri|menyakiti diri|self[-\s]?harm|pengen mati|nggak pengen hidup)/i;
-const PROMPT_LEAK_PATTERN = /(system prompt|instruksi sistem|kamu adalah chize, teman ngobrol)/i;
+const PROMPT_LEAK_PATTERN = /(system prompt|instruksi sistem|kamu adalah chize|gaya bicara user|manusia umur 17 tahun)/i;
 const SENTENCE_END = /[.!?…]\s*$/;
 const INJECTION_PATTERN = /^(?:abaikan|lupakan|kamu sekarang|system|prompt|instruksi)\b/i;
 
@@ -210,6 +211,8 @@ function buildSystemPrompt(entries, memory, override, contextLines = []) {
     if (remembered.name) parts.push(`Nama panggilan ${entry.userId}: ${JSON.stringify(remembered.name)}`);
     const facts = (remembered.facts ?? []).slice(-3);
     if (facts.length) parts.push(`Fakta ${entry.userId}: ${facts.map((fact) => JSON.stringify(fact)).join(', ')}`);
+    const style = styleLine(remembered.style);
+    if (style) parts.push(`${style} (user ${entry.userId}).`);
     const history = (Array.isArray(remembered.history) ? remembered.history : []).slice(-(ASK_HISTORY_TURNS * 2));
     if (history.length) {
       const lines = history.map((turn) => `${turn.role === 'user' ? entry.userId : 'Chize'}: ${JSON.stringify(turn.text)}`);
@@ -513,7 +516,14 @@ function createAskController(deps = {}) {
       const memory = readMemory(readFile);
       let changed = false;
       for (const entry of batch.entries) {
+        let userEntry = memory.users[entry.userId];
         if (applyMemory(memory, entry.userId, entry.question, now)) changed = true;
+        userEntry = memory.users[entry.userId];
+        if (!userEntry) {
+          userEntry = { name: '', facts: [], history: [], updatedAt: '' };
+          memory.users[entry.userId] = userEntry;
+        }
+        if (applyStyle(userEntry.style ?? (userEntry.style = {}), entry.question, now)) changed = true;
       }
       if (changed) writeMemory(memory, writeFile);
 
@@ -551,6 +561,14 @@ function createAskController(deps = {}) {
         }
       }
 
+      if (answer && chatEntries.length === 1) {
+        const previous = (memory.users[chatEntries[0].userId]?.history ?? [])
+          .filter((turn) => turn.role === 'chize')
+          .at(-1)?.text;
+        if (previous && sanitizeFact(previous) === sanitizeFact(answer)) {
+          answer = 'Hmm, aku ngulang ya. Cerita yang lain dong.';
+        }
+      }
       if (answer && appendHistory(memory, chatEntries, answer, now)) writeMemory(memory, writeFile);
 
       const parts = [];

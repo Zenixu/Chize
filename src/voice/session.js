@@ -18,6 +18,7 @@ function createVoiceSession(options) {
     contextTurns = VOICE_CONTEXT_TURNS,
   } = options;
   const context = [];
+  const style = { language: '', phrases: [] };
   const subscriptions = new Map();
   const buffers = new Map();
   const timers = new Set();
@@ -35,6 +36,7 @@ function createVoiceSession(options) {
     connection,
     player,
     context,
+    style,
     subscriptions,
     buffers,
     timers,
@@ -75,6 +77,8 @@ function createVoiceSession(options) {
       subscriptions.clear();
       buffers.clear();
       context.length = 0;
+      style.language = '';
+      style.phrases.length = 0;
       try {
         player?.stop?.();
       } catch {

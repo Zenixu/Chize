@@ -31,10 +31,14 @@ Tanpa `Message Content Intent`, gateway menolak koneksi dengan `Used disallowed 
 Voice chat butuh `Gateway Voice State Intent`, `ffmpeg`, whisper-server plus model Indonesia, dan
 Edge TTS. Default suara Chize: `id-ID-GadisNeural`, rate `1.03`, pitch `+12Hz`, volume `+0%`.
 Isi `VOICE_STT_URL=http://127.0.0.1:8080` dan biarkan `VOICE_STT_PROVIDER` kosong supaya Chize
-memakai whisper-server persisten.Jalur CLI lewat `VOICE_STT_PROVIDER=cli` + `VOICE_WHISPER_BIN` dan
+memakai whisper-server persisten. Jalur CLI lewat `VOICE_STT_PROVIDER=cli` + `VOICE_WHISPER_BIN` dan
 `VOICE_WHISPER_MODEL` hanya untuk fallback; jalur ini memuat model ulang per ucapan dan lambat.
 Variabel TTS sudah ada default di `.env.example`. Piper bisa dipakai lewat `VOICE_TTS_PROVIDER=piper`.
 Cara start whisper-server ada di `docs/voice-chat-prd.md`.
+
+`c!ask` menyimpan bahasa dan cuplikan gaya bicara tiap user di `data/ai/user-memory.json`
+(field `style`) supaya Chize menyesuaikan cara mengetik per orang. Voice memakai gaya yang sama
+hanya di RAM sesi dan tidak pernah menulis file.
 
 ## Command
 

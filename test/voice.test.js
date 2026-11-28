@@ -92,9 +92,19 @@ function makeMessage(content = 'c!join') {
   };
 }
 
-test('persona voice menyatakan Chize bisa mendengar', () => {
+test('persona voice menyatakan Chize bisa mendengar dan bukan mesin', () => {
   assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /sedang mendengar/);
-  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /Jangan pernah bilang kamu hanya bisa membaca/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /cuma bisa baca/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /manusia umur 17 tahun/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /bukan ciptaan siapa-siapa/);
+  assert.doesNotMatch(VOICE_DEFAULT_SYSTEM_PROMPT, /Jangan mengaku manusia/);
+});
+
+test('persona voice tidak memaksa kata jir dan mengizinkan lecuran kasar ringan', () => {
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /jangan memaksa kata tertentu seperti "jir"/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /boleh kasar ringan/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /Dilarang kata soal tubuh/);
+  assert.doesNotMatch(VOICE_DEFAULT_SYSTEM_PROMPT, /Pakai bahasa gaul Discord yang santai: "jir"/);
 });
 
 test('gate LLM membatasi request aktif', () => {
@@ -254,7 +264,7 @@ test('proses ucapan memakai postChat dengan batas token voice', async () => {
   });
   await controller.processUtterance(session, makeSpeechPcm());
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].options.num_predict, 128);
+  assert.equal(calls[0].options.num_predict, 64);
   assert.match(calls[0].messages[0].content, /Waktu sekarang/);
   assert.match(calls[0].messages[1].content, /aku lagi sedih/);
   assert.doesNotMatch(calls[0].messages[1].content, /^1\. u1:/);
@@ -357,6 +367,9 @@ test('metrik voice tercatat tanpa transkrip', async () => {
   assert.ok(turn);
   assert.match(JSON.stringify(turn), /pcmMs/);
   assert.ok(Number.isFinite(turn.playbackStartMs));
+  assert.ok(Number.isFinite(turn.ttsSynthMs));
+  assert.ok(Number.isFinite(turn.playbackMs));
+  assert.equal(turn.ttsMs, undefined);
   assert.doesNotMatch(JSON.stringify(turn), /halo Chize/i);
 });
 
@@ -384,5 +397,125 @@ test('barge-in menghentikan playback dan menaikkan token', async () => {
   voice.connection.receiver.speaking.emit('start', 'u1');
   assert.equal(voice.player.stopped, 1);
   assert.equal(session.playbackToken, 1);
+  session.close();
+});
+
+test('gaya bahasa user dari voice dipakai di prompt dan dibersihkan saat close', async () => {
+  const voice = makeVoice();
+  const prompts = [];
+  const controller = createVoiceController({
+    voice,
+    metrics: () => null,
+    resolver: async () => 'https://llm.example',
+    transcribe: async () => 'aku bosen banget ze lau ngomong apa',
+    synthesize: async () => ({ stream: Readable.from([Buffer.alloc(16)]), inputType: 'raw' }),
+    contextBuilder: async () => ({ lines: [] }),
+    fetch: async (_url, init) => {
+      prompts.push(JSON.parse(init.body).messages[0].content);
+      return { ok: true, json: async () => ({ message: { content: 'Sabar ze, aku juga bingung.' } }) };
+    },
+  });
+  const session = createVoiceSession({
+    guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
+    player: voice.player,
+  });
+  await controller.processUtterance(session, makeSpeechPcm());
+  assert.match(prompts[0], /Gaya bicara user/);
+  assert.ok(session.style.phrases.some((phrase) => /bosen banget ze/.test(phrase)));
+  session.close();
+  assert.equal(session.style.language, '');
+  assert.equal(session.style.phrases.length, 0);
+});
+
+test('ucapan saat inFlight diantre dan diproses setelah giliran pertama', async () => {
+  const voice = makeVoice();
+  const records = [];
+  let transcribeCalls = 0;
+  let releaseFirst;
+  let signalSecond;
+  const secondStarted = new Promise((resolve) => { signalSecond = resolve; });
+  const controller = createVoiceController({
+    voice,
+    metrics: (entry) => records.push(entry),
+    resolver: async () => 'https://llm.example',
+    transcribe: async () => {
+      transcribeCalls += 1;
+      if (transcribeCalls === 1) await new Promise((resolve) => { releaseFirst = resolve; });
+      else signalSecond();
+      return 'halo Chize';
+    },
+    synthesize: async () => ({ stream: Readable.from([Buffer.alloc(16)]), inputType: 'raw' }),
+    contextBuilder: async () => ({ lines: [] }),
+    fetch: async () => ({ ok: true, json: async () => ({ message: { content: 'Iya, aku denger.' } }) }),
+  });
+  const session = createVoiceSession({
+    guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
+    player: voice.player,
+  });
+  const first = controller.processUtterance(session, makeSpeechPcm());
+  await new Promise((resolve) => setImmediate(resolve));
+  const second = controller.processUtterance(session, makeSpeechPcm());
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(transcribeCalls, 1);
+  assert.ok(records.some((entry) => entry.stage === 'queued'));
+  releaseFirst();
+  await Promise.all([first, second, secondStarted]);
+  assert.equal(transcribeCalls, 2);
+  session.close();
+});
+
+test('metrik memisahkan STT, LLM, dan TTS saat tiap tahap lambat', async () => {
+  const voice = makeVoice();
+  const records = [];
+  let clock = 0;
+  const controller = createVoiceController({
+    voice,
+    now: () => clock,
+    metrics: (entry) => records.push(entry),
+    resolver: async () => 'https://llm.example',
+    transcribe: async () => { clock += 2500; return 'halo Chize'; },
+    synthesize: async () => { clock += 1200; return { stream: Readable.from([Buffer.alloc(16)]), inputType: 'raw' }; },
+    contextBuilder: async () => ({ lines: [] }),
+    fetch: async () => {
+      clock += 1800;
+      return { ok: true, json: async () => ({ message: { content: 'Halo, aku denger.' } }) };
+    },
+  });
+  const session = createVoiceSession({
+    guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
+    player: voice.player,
+  });
+  await controller.processUtterance(session, makeSpeechPcm());
+  const turn = records.find((entry) => entry.stage === 'turn');
+  assert.equal(turn.sttMs, 2500);
+  assert.equal(turn.llmMs, 1800);
+  assert.equal(turn.ttsSynthMs, 1200);
+  assert.equal(turn.playbackMs, 0);
+  session.close();
+});
+
+test('barge-in saat sintesis membatalkan playback', async () => {
+  const voice = makeVoice();
+  let synthesized = 0;
+  const controller = createVoiceController({
+    voice,
+    metrics: () => null,
+    resolver: async () => 'https://llm.example',
+    transcribe: async () => 'halo Chize',
+    synthesize: async () => {
+      synthesized += 1;
+      session.playbackToken += 1;
+      return { stream: Readable.from([Buffer.alloc(16)]), inputType: 'raw' };
+    },
+    contextBuilder: async () => ({ lines: [] }),
+    fetch: async () => ({ ok: true, json: async () => ({ message: { content: 'Halo.' } }) }),
+  });
+  const session = createVoiceSession({
+    guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
+    player: voice.player,
+  });
+  await controller.processUtterance(session, makeSpeechPcm());
+  assert.equal(synthesized, 1);
+  assert.equal(voice.player.played.length, 0);
   session.close();
 });

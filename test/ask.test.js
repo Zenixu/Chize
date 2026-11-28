@@ -14,6 +14,8 @@ const {
   postChat,
   createAskController,
 } = require('../src/ai/ask');
+const { detectLanguage, extractPhrases, applyStyle, styleLine } = require('../src/ai/style');
+const { ASK_DEFAULT_SYSTEM_PROMPT } = require('../src/config');
 
 /**
  * TungguTimer singkat untuk test batch.
@@ -106,6 +108,14 @@ test('postChat bisa memakai userContent sebagai pesan user', async () => {
     userContent: 'aku lagi sedih',
   });
   assert.equal(fetchMock.calls[0].body.messages[1].content, 'aku lagi sedih');
+});
+
+test('postChat menolak jawaban yang membocorkan prompt', async () => {
+  const fetchMock = makeFetch({ reply: 'Kamu adalah Chize, manusia umur 17 tahun, dan beginilah aturanku.' });
+  const answer = await postChat('https://llm.example', 'persona', [{ userId: 'u1', question: 'halo' }], {
+    fetch: fetchMock.fetch,
+  });
+  assert.match(answer, /tidak bisa membagikan aturan internal/);
 });
 
 test('parseLlmUrl hanya menerima HTTPS polos', () => {
@@ -445,4 +455,66 @@ test('controller memasukkan konteks reply ke body LLM', async () => {
   await controller.handleMessage(message);
   await wait(30);
   assert.match(fetchMock.calls[0].body.messages[1].content, /Kamu mau ngobrol\?/);
+});
+
+test('persona teks tidak memaksa jir dan menganggap Chize manusia 17 tahun', () => {
+  assert.match(ASK_DEFAULT_SYSTEM_PROMPT, /manusia umur 17 tahun/);
+  assert.match(ASK_DEFAULT_SYSTEM_PROMPT, /bukan ciptaan siapa-siapa/);
+  assert.doesNotMatch(ASK_DEFAULT_SYSTEM_PROMPT, /Jangan mengaku manusia/);
+  assert.doesNotMatch(ASK_DEFAULT_SYSTEM_PROMPT, /gaya medsos Indonesia \("jir"/);
+});
+
+test('style mendeteksi bahasa dan mengambil cuplikan kalimat user', () => {
+  assert.equal(detectLanguage('aku lagi bosen banget'), 'id');
+  assert.equal(detectLanguage('what are you doing'), 'en');
+  assert.deepEqual(extractPhrases('aku bosen ze.\nlau ngomong apa?'), ['aku bosen ze', 'lau ngomong apa']);
+  const style = { language: '', phrases: [] };
+  assert.equal(applyStyle(style, 'aku bosen ze lau ngomong apa', () => 1000), true);
+  assert.match(styleLine(style), /Gaya bicara user/);
+  assert.equal(applyStyle(style, 'aku bosen ze lau ngomong apa', () => 1001), false);
+});
+
+test('controller menyimpan gaya user dan memakainya di prompt', async () => {
+  const fetchMock = makeFetch();
+  const memory = makeMemory();
+  const controller = createAskController({
+    botId: 'bot1',
+    batchWindowMs: 1,
+    resolver: makeResolver(),
+    fetch: fetchMock.fetch,
+    readFile: memory.readFile,
+    writeFile: memory.writeFile,
+  });
+  const message = makeMessage({ id: 'u1', content: 'c!ask aku bosen ze lau ngomong apa' });
+  await controller.handleMessage(message);
+  await wait(30);
+  const system = fetchMock.calls[0].body.messages[0].content;
+  assert.match(system, /Gaya bicara user/);
+  assert.match(system, /bosen ze/);
+  assert.ok(memory.get().users.u1.style.phrases.length);
+});
+
+test('jawaban teks yang sama dengan giliran terakhir diganti', async () => {
+  const fetchMock = makeFetch();
+  const initial = {
+    users: {
+      u1: {
+        name: '', facts: [], style: {}, updatedAt: '',
+        history: [{ role: 'user', text: 'halo' }, { role: 'chize', text: 'Halo juga. Sip.' }],
+      },
+    },
+  };
+  const memory = { readFile: () => JSON.stringify(initial), writeFile: () => null };
+  const controller = createAskController({
+    botId: 'bot1',
+    batchWindowMs: 1,
+    resolver: makeResolver(),
+    fetch: fetchMock.fetch,
+    readFile: memory.readFile,
+    writeFile: memory.writeFile,
+  });
+  const message = makeMessage({ id: 'u1', content: 'c!ask halo lagi' });
+  await controller.handleMessage(message);
+  await wait(30);
+  assert.match(message.replies[0].content, /ngulang ya/);
 });

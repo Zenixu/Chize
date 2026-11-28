@@ -23,6 +23,7 @@ const {
   stopGame: stopNumberGame,
 } = require('./src/games/tebakAngka');
 const { handleShip } = require('./src/games/ship');
+const { createAskController } = require('./src/ai/ask');
 const {
   handleCommand: handleTodCommand,
   handleInteraction: handleTodInteraction,
@@ -45,9 +46,13 @@ if (process.env.ENABLE_GUILD_MEMBERS === '1') intents.push(GatewayIntentBits.Gui
 const client = new Client({ intents });
 initMusic(client);
 
+let askController = null;
+
 client.on('messageCreate', async (message) => {
   try {
     if (message.author.bot || !message.guild) return;
+
+    if (askController && await askController.handleMessage(message)) return;
 
     const content = message.content.trim();
     if (content === `${PREFIX}ta stop`) {
@@ -202,6 +207,7 @@ client.on('interactionCreate', async (interaction) => {
 
 client.once('clientReady', () => {
   console.log(`Chize aktif: ${client.user.tag}`);
+  askController = createAskController({ botId: client.user.id });
 });
 
 const token = process.env.DISCORD_BOT_TOKEN;

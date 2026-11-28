@@ -1,6 +1,6 @@
 # PRD — `c!ask`
 
-Status: PRD disetujui 28 Nov 2026. Belum diimplementasikan. PRD ini kontrak perilaku.
+Status: diimplementasikan 28 Nov 2026. Belum dicoba lewat UI Discord atau Colab live. PRD ini kontrak perilaku.
 
 ## Tujuan
 
@@ -164,6 +164,8 @@ Tidak ada dependency npm baru. `dns.promises` dan `fetch` sudah tersedia di Node
 
 ## Status verifikasi
 
-- Belum ada implementasi; belum ada test yang dijalankan.
+- Modul `src/ai/ask.js`, routing, menu, ingatan per user, dan test sudah ditambahkan.
+- `node --check` untuk `src/ai/ask.js`, `index.js`, `src/menu.js`, dan `test/ask.test.js` lolos.
+- `pnpm test` 151/151 lulus, termasuk test mock DNS dan fetch tanpa jaringan.
 - DNS `_llm.chiize.my.id` dinyatakan sudah diset di IDwebhost, tetapi nameserver baru belum teresolusi saat peninjauan; belum diverifikasi dari mesin bot.
-- Belum terverifikasi: koneksi ke Colab, dukungan `think:false` di `/api/chat`, kualitas persona di `qwen3:8b`, dan perilaku pembocoran system prompt.
+- Belum terverifikasi: koneksi ke Colab, dukungan `think:false` di `/api/chat`, kualitas persona di `qwen3:8b`, dan perilaku pembocoran system prompt di model nyata.

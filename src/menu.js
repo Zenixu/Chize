@@ -52,6 +52,7 @@ function sendMenu(message) {
         name: '📚 Lainnya',
         value: [
           `\`${PREFIX}kbbi <kata>\` — arti kata`,
+          `\`${PREFIX}ask <pertanyaan>\` — ngobrol dengan AI Chize`,
           `\`${PREFIX}information\` — tentang Chize dan pembuat`,
           `\`${PREFIX}update\` — daftar pembaruan`,
         ].join('\n'),
@@ -77,6 +78,7 @@ function sendHelp(message, topic) {
   if (topic === 'ta') return sendTebakAngkaHelp(message);
   if (topic === 'ship') return sendShipHelp(message);
   if (topic === 'tod') return sendTodHelp(message);
+  if (topic === 'ask') return sendAskHelp(message);
 
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
@@ -93,6 +95,7 @@ function sendHelp(message, topic) {
         value: [
           `\`${PREFIX}help sk\`, \`${PREFIX}help trivia\`, \`${PREFIX}help tk\``,
           `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\``,
+          `\`${PREFIX}help ask\` — ngobrol dengan AI`,
         ].join('\n'),
       },
       { name: 'Music', value: `\`${PREFIX}help music\`` },
@@ -310,11 +313,33 @@ function sendTodHelp(message) {
   return message.reply({ embeds: [embed] });
 }
 
+/**
+ * Kirim detail command obrolan AI.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendAskHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}help ask — Ngobrol dengan Chize`)
+    .addFields({
+      name: '📌 Cara pakai',
+      value: [
+        `\`${PREFIX}ask <pertanyaan>\` — tanya langsung`,
+        'Tag Chize di pesan, atau reply pesan Chize untuk lanjut ngobrol.',
+        'Beberapa orang bisa mengetik berdekatan; Chize jawab sekaligus.',
+        'Cooldown 10 detik per orang. Jawaban sengaja singkat.',
+      ].join('\n'),
+    });
+  return message.reply({ embeds: [embed] });
+}
+
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
   `\`${PREFIX}ta\` — tebak angka: normal (1–100), hard (1–200), maksimal 2 pemain bergiliran.`,
   `\`${PREFIX}ship\` — skor cocok lewat kartu PNG; \`@user\`, dua user, atau \`random\`.`,
   `\`${PREFIX}tod\` — truth or dare Bahasa Indonesia dengan opsi 18+.`,
+  `\`${PREFIX}ask\` — ngobrol dengan AI Chize; bisa bareng beberapa orang.`,
   `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\` — panduan game baru.`,
   `\`${PREFIX}information\` — info Chize dan kontak pembuat.`,
   `\`${PREFIX}update\` — daftar pembaruan tanpa perlu cari changelog.`,
@@ -370,6 +395,7 @@ module.exports = {
   sendTebakAngkaHelp,
   sendShipHelp,
   sendTodHelp,
+  sendAskHelp,
   sendInformation,
   sendUpdateInfo,
 };

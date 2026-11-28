@@ -9,6 +9,7 @@ const {
   sendTebakAngkaHelp,
   sendShipHelp,
   sendTodHelp,
+  sendAskHelp,
 } = require('../src/menu');
 
 /**
@@ -84,6 +85,7 @@ test('sendMenu menampilkan kbbi, tebak angka, information, dan update', async ()
   assert.match(serialized, /c!ta/);
   assert.match(serialized, /c!ship/);
   assert.match(serialized, /c!tod/);
+  assert.match(serialized, /c!ask/);
   assert.match(serialized, /c!information/);
   assert.match(serialized, /c!update/);
 });
@@ -110,11 +112,12 @@ test('sendUpdateInfo menampilkan daftar pembaruan', async () => {
   assert.match(embed.description, /c!update/);
 });
 
-test('topik help ta, ship, dan tod tersedia', async () => {
+test('topik help ta, ship, tod, dan ask tersedia', async () => {
   const cases = [
     [sendTebakAngkaHelp, /help ta/, /hard \(1–200\)/],
     [sendShipHelp, /help ship/, /c!ship random/],
     [sendTodHelp, /help tod/, /18\+/],
+    [sendAskHelp, /help ask/, /Cooldown 10 detik/],
   ];
   for (const [sender, title, body] of cases) {
     const message = makeMessage();

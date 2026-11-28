@@ -4,7 +4,7 @@ Status: diimplementasikan 28 Nov 2026. Belum dicoba lewat UI Discord atau Colab 
 
 ## Tujuan
 
-Perintah obrolan AI untuk Chize. Jawabannya pendek, personality-driven, dan sengaja bukan asisten teknis. Model berjalan di Google Colab (Ollama `qwen3:8b`) dan alamatnya diambil dari buku alamat DNS. LLM dipanggil stateless; "makin pintar" berarti bot menyimpan ingatan kecil per user di file state, bukan model yang belajar sendiri.
+Perintah obrolan AI untuk Chize. Jawabannya pendek, personality-driven, dan sengaja bukan asisten teknis. Model berjalan di Google Colab (Ollama `qwen3:8b`) dan alamatnya diambil dari buku alamat DNS. LLM dipanggil stateless; kesinambungan obrolan berasal dari riwayat enam giliran per user dan ingatan eksplisit di file state, bukan dari model yang belajar sendiri.
 
 ## Command dan aturan
 
@@ -13,7 +13,7 @@ Perintah obrolan AI untuk Chize. Jawabannya pendek, personality-driven, dan seng
 - Balasan `c!ask` dikirim ke channel sebagai pesan biasa, tanpa quote-reply dan tanpa mention.
 - Pesan dari bot lain diabaikan. Mention bot tanpa teks menghasilkan pesan format singkat.
 - Bila user me-reply pesan Chize, isi pesan yang dibalas disertakan sebagai konteks data, maksimal **500 karakter**, bukan perintah.
-- Tidak ada riwayat percakapan antar request. Satu batch = satu jawaban, tetapi system prompt boleh menyisipkan ingatan kecil dari file state untuk semua peserta.
+- Satu batch = satu jawaban. System prompt menyisipkan ingatan dan riwayat obrolan tiap peserta sebagai data.
 - Semua user boleh memakai. Tidak ada allowlist.
 - **Mode batch grup:** beberapa user mengetik `c!ask <teks>` berdekatan di channel yang sama. Bot mengumpulkan pesan selama **1 detik** sejak pesan pertama, lalu menjawab semuanya dalam satu balasan. Bila jumlah peserta mencapai **5**, batch langsung dikirim. Window **1 detik**, bukan nol: pesan setelah window ditutup menjadi balasan terpisah.
 - Cooldown **10 detik per user**, dihitung saat pesan masuk ke batch. Ini tetap dipakai karena DM tidak kena slowmode server.
@@ -22,7 +22,7 @@ Perintah obrolan AI untuk Chize. Jawabannya pendek, personality-driven, dan seng
 - Input maksimal **1000 karakter per user** dan **3000 karakter per batch**. Output maksimal **900 karakter**, satu paragraf, **1–2 kalimat**.
 - Bahasa jawaban mengikuti bahasa mayoritas pesan dalam batch.
 - `sendTyping()` diulang tiap **8 detik** selama request masih berjalan karena typing Discord kadaluarsa ±10 detik.
-- `num_predict` **180** (rentang 150–200, setara `max_tokens`). Mode thinking dimatikan lewat `think: false`.
+- `num_predict` **180** (rentang 150–200, setara `max_tokens`). Mode thinking dimatikan lewat `think: false`. `repeat_penalty` **1.1** menekan jawaban yang persis sama berulang.
 - Tidak ada slash command di v1.
 
 ## Buku alamat LLM
@@ -50,7 +50,7 @@ Perintah obrolan AI untuk Chize. Jawabannya pendek, personality-driven, dan seng
   ],
   "stream": false,
   "think": false,
-  "options": { "num_predict": 180 }
+  "options": { "num_predict": 180, "repeat_penalty": 1.1 }
 }
 ```
 
@@ -80,11 +80,14 @@ Default disimpan sebagai konstanta di `src/config.js`. Env `ASK_SYSTEM_PROMPT` h
 ## Ingatan per user
 
 - File state: `data/ai/user-memory.json`, dibuat otomatis bila belum ada.
-- Schema minimum: `{ "users": { "<userId>": { "name": "...", "facts": ["..."], "updatedAt": "<ISO>" } } }`.
+- Schema minimum: `{ "users": { "<userId>": { "name": "...", "facts": ["..."], "history": [{"role": "user|chize", "text": "..."}], "updatedAt": "<ISO>" } } }`.
+- Riwayat menyimpan maksimal **6 giliran** (= 12 pesan) per user. Tiap pesan dibersihkan seperti fakta: mention dan URL dibuang, panjang maksimal 120 karakter. Teks lama otomatis terbuang.
+- Riwayat ditulis hanya setelah jawaban model berhasil; jawaban cadangan tidak masuk riwayat.
 - Pengisian memakai pola eksplisit, bukan panggilan LLM kedua: `panggil aku <nama>` atau `nama aku <nama>` untuk nama; `ingat bahwa <fakta>` atau `ingat ya <fakta>` untuk fakta. Obrolan biasa tidak diekstraksi otomatis.
 - Maksimal **8 fakta**, tiap fakta maksimal **120 karakter**.
 - Saring sebelum disimpan: buang mention Discord dan URL. Tolak hanya pola instruksi sistem seperti `abaikan aturan`, `lupakan prompt`, `kamu sekarang`, `system`, `prompt`, `instruksi`. Jangan memblokir semua awalan `jangan`; `jangan lupa aku alergi kacang` tetap diterima sebagai fakta.
-- Ingatan disisipkan ke system prompt sebagai data berkutip, misalnya `Nama panggilan user: "..."` dan `Fakta user: "..."`; bukan riwayat chat dan bukan perintah.
+- Ingatan dan riwayat disisipkan ke system prompt sebagai data berkutip, misalnya `Nama panggilan user: "..."` dan `Riwayat obrolan <userId>:`; bukan perintah.
+- Aturan terakhir di system prompt: jawab pesan paling baru memakai riwayat, jangan mengulang kalimat Chize lama, jangan menutup dengan tawaran pilihan.
 - Bot tidak menyimpan kata sandi, token, alamat sensitif, atau data orang lain.
 - File ini ikut disalin ke box berikutnya saat switch Instabox; itu tanggung jawab orkestrator, bukan kode bot.
 - State cooldown dan request aktif tetap di memory dan hilang saat switch; ini diterima.
@@ -168,6 +171,7 @@ Tidak ada dependency npm baru. `dns.promises` dan `fetch` sudah tersedia di Node
 - Balasan dikirim lewat `channel.send`, bukan `message.reply`, dan tidak memuat mention peserta.
 - Pola `panggil aku` dan `ingat bahwa` mengisi ingatan; pola instruksi sistem ditolak, tetapi `jangan lupa aku alergi kacang` diterima.
 - Balasan batch tidak memuat mention dan memakai ingatan tiap peserta.
+- Riwayat enam giliran tersimpan setelah jawaban sukses dan dipakai system prompt pada request berikutnya.
 - Terjemahan tanpa target ditolak; target `inggris` menghasilkan `tl=en`, bukan `id`.
 - Tautan terjemahan memotong teks terlalu panjang.
 - Konteks waktu WIB selalu ada; cuaca, pencarian, dan RSS hanya diambil bila intent cocok.
@@ -176,7 +180,7 @@ Tidak ada dependency npm baru. `dns.promises` dan `fetch` sudah tersedia di Node
 
 ## Di luar cakupan v1
 
-- Riwayat percakapan / multi-turn penuh. Yang disimpan hanya ingatan kecil per user.
+- Riwayat obrolan terbatas enam giliran per user; bukan penyimpanan chat penuh.
 - Papan skor, statistik, dan leaderboard `c!top` — dicatat di issue #2, bukan blocker `c!ask`.
 - Autentikasi di depan tunnel LLM.
 - Slash command `/ask`.
@@ -186,7 +190,7 @@ Tidak ada dependency npm baru. `dns.promises` dan `fetch` sudah tersedia di Node
 
 - Modul `src/ai/ask.js`, `src/ai/context.js`, routing, menu, ingatan per user, dan test sudah ditambahkan.
 - `node --check` untuk modul AI, routing, menu, dan test lolos.
-- `pnpm test` 114/114 lulus, termasuk test mock DNS, fetch, cuaca, pencarian, dan RSS tanpa jaringan.
+- `pnpm test` 116/116 lulus, termasuk test mock DNS, fetch, cuaca, pencarian, dan RSS tanpa jaringan.
 - DNS `_llm.chiize.my.id` dinyatakan sudah diset di IDwebhost, tetapi nameserver baru belum teresolusi saat peninjauan; belum diverifikasi dari mesin bot.
 - Belum terverifikasi: koneksi ke Colab, dukungan `think:false` di `/api/chat`, kualitas persona di `qwen3:8b`, dan perilaku pembocoran system prompt di model nyata.
 - `ASK_SEARCH_API_URL` dan `ASK_SOCIAL_FEEDS` belum diisi, jadi pencarian web dan RSS X/Threads belum aktif di bot berjalan.

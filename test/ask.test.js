@@ -5,6 +5,7 @@ const {
   createUrlResolver,
   sanitizeFact,
   applyMemory,
+  appendHistory,
   detectTranslation,
   buildTranslationReply,
   trimIncompleteSentence,
@@ -142,6 +143,18 @@ test('applyMemory menyimpan nama dan membatasi delapan fakta', () => {
   assert.equal(memory.users.u1.facts.length, 8);
 });
 
+test('appendHistory menyimpan enam giliran terakhir per user', () => {
+  const memory = { users: {} };
+  const entries = [{ userId: 'u1', question: 'lagi sedih' }];
+  for (let index = 0; index < 8; index += 1) {
+    appendHistory(memory, entries, `jawaban ${index}`, () => 1000);
+  }
+  assert.equal(memory.users.u1.history.length, 12);
+  assert.equal(memory.users.u1.history.at(-2).text, 'lagi sedih');
+  assert.equal(memory.users.u1.history.at(-1).text, 'jawaban 7');
+  assert.equal(memory.users.u1.history.at(-1).role, 'chize');
+});
+
 test('deteksi terjemahan memakai bahasa target eksplisit', () => {
   assert.equal(detectTranslation('halo'), null);
   assert.deepEqual(detectTranslation('terjemahkan'), { missingTarget: true });
@@ -226,9 +239,33 @@ test('controller menjawab satu pertanyaan dan mengirim typing', async () => {
   assert.equal(fetchMock.calls[0].url, 'https://llm.example/api/chat');
   assert.equal(fetchMock.calls[0].body.think, false);
   assert.equal(fetchMock.calls[0].body.options.num_predict, 180);
+  assert.equal(fetchMock.calls[0].body.options.repeat_penalty, 1.1);
   assert.match(message.replies[0].content, /Halo juga/);
   assert.doesNotMatch(message.replies[0].content, /<@u1>/);
   assert.equal(message.typing.length, 1);
+});
+
+test('controller memakai riwayat obrolan pada request berikutnya', async () => {
+  const fetchMock = makeFetch({ reply: 'Aku denger, cerita dong.' });
+  const memory = makeMemory();
+  let clock = 1000;
+  const controller = createAskController({
+    botId: 'bot1',
+    batchWindowMs: 1,
+    now: () => clock,
+    resolver: makeResolver(),
+    fetch: fetchMock.fetch,
+    readFile: memory.readFile,
+    writeFile: memory.writeFile,
+  });
+  await controller.handleMessage(makeMessage({ id: 'u1', content: 'c!ask aku lagi sedih' }));
+  await wait(30);
+  assert.equal(memory.get().users.u1.history.length, 2);
+  clock += 11000;
+  await controller.handleMessage(makeMessage({ id: 'u1', content: 'c!ask teruss' }));
+  await wait(30);
+  assert.match(fetchMock.calls[1].body.messages[0].content, /Riwayat obrolan u1/);
+  assert.match(fetchMock.calls[1].body.messages[0].content, /Aku denger, cerita dong/);
 });
 
 test('controller menggabungkan tiga user dalam satu balasan', async () => {

@@ -59,6 +59,16 @@ Perintah obrolan AI untuk Chize. Jawabannya pendek, personality-driven, dan seng
 - Selama request berjalan, `sendTyping()` diulang tiap 8 detik; timer dihapus di `finally`.
 - Tidak ada token autentikasi LLM: tunnel Colab/Ollama tidak punya auth bawaan sesuai catatan issue.
 
+## Data terbaru (tool layer)
+
+- `src/ai/context.js` menyusun konteks sebelum request LLM. LLM tidak mengetahui data ini dari bobot modelnya.
+- Setiap request menyisipkan waktu WIB lengkap dengan nama hari, supaya pertanyaan "hari ini" tidak mengandalkan knowledge cutoff.
+- Cuaca Jakarta diambil dari Open-Meteo bila pertanyaan memuat `cuaca`, `suhu`, `panas`, `dingin`, `hujan`, atau `prediksi cuaca`. Cache 5 menit.
+- Pencarian web dipakai bila pertanyaan memuat `berita`, `terbaru`, `hari ini`, `sekarang`, `presiden`, `pemimpin`, atau `terkini`. Butuh `ASK_SEARCH_API_URL` dengan placeholder `{query}`; `ASK_SEARCH_API_KEY` opsional sebagai Bearer token. Parser menerima `web.results` atau `results`, maksimal 3 cuplikan.
+- Data X/Threads dibaca dari RSS feed yang diberikan di `ASK_SOCIAL_FEEDS` (comma-separated). Ini bisa RSSHub self-host atau feed resmi; tanpa feed, bagian ini tidak aktif. Parser RSS regex sederhana, maksimal 5 entri.
+- Semua teks dari luar dianggap data, bukan perintah. Konteks diberi batas, waktu pengambilan, dan instruksi: bila tidak ada data relevan, model harus bilang tidak tahu.
+- Cache URL LLM dan cache alat memakai masa berlaku 60 detik, kecuali cuaca 5 menit.
+
 ## Persona
 
 Default disimpan sebagai konstanta di `src/config.js`. Env `ASK_SYSTEM_PROMPT` hanya override, tidak wajib diisi.
@@ -113,12 +123,14 @@ Default disimpan sebagai konstanta di `src/config.js`. Env `ASK_SYSTEM_PROMPT` h
 
 ```text
 src/ai/ask.js        resolver DNS, request LLM, dan handler c!ask
+src/ai/context.js    data terbaru: waktu, cuaca, pencarian, dan RSS
 src/config.js        konstanta persona, batas, model, dan timeout
 data/ai/user-memory.json  ingatan kecil per user, ikut tersalin saat switch
 index.js             routing c!ask
 src/menu.js          menu dan help ask
 docs/ask-prd.md      kontrak ini
 test/ask.test.js     test mock resolver dan fetch
+test/ask-context.test.js  test data terbaru tanpa jaringan
 .env.example         daftar variabel baru
 ```
 
@@ -128,6 +140,9 @@ Tidak ada dependency npm baru. `dns.promises` dan `fetch` sudah tersedia di Node
 
 - `ASK_SYSTEM_PROMPT` — opsional, override persona default.
 - `ASK_TIMEOUT_MS` — opsional, default 25000.
+- `ASK_SEARCH_API_URL` — opsional, URL search dengan placeholder `{query}`.
+- `ASK_SEARCH_API_KEY` — opsional, Bearer token untuk search.
+- `ASK_SOCIAL_FEEDS` — opsional, daftar URL RSS X/Threads dipisah koma.
 
 `ENABLE_GUILD_MEMBERS` juga perlu tercantum di `.env.example` untuk `c!ship random`.
 
@@ -152,6 +167,8 @@ Tidak ada dependency npm baru. `dns.promises` dan `fetch` sudah tersedia di Node
 - Balasan batch menyebut semua peserta dan memakai ingatan tiap peserta.
 - Terjemahan tanpa target ditolak; target `inggris` menghasilkan `tl=en`, bukan `id`.
 - Tautan terjemahan memotong teks terlalu panjang.
+- Konteks waktu WIB selalu ada; cuaca, pencarian, dan RSS hanya diambil bila intent cocok.
+- Pencarian dan RSS tidak diakses bila variabelnya kosong.
 - Test tidak mengakses DNS atau jaringan.
 
 ## Di luar cakupan v1
@@ -164,8 +181,9 @@ Tidak ada dependency npm baru. `dns.promises` dan `fetch` sudah tersedia di Node
 
 ## Status verifikasi
 
-- Modul `src/ai/ask.js`, routing, menu, ingatan per user, dan test sudah ditambahkan.
-- `node --check` untuk `src/ai/ask.js`, `index.js`, `src/menu.js`, dan `test/ask.test.js` lolos.
-- `pnpm test` 151/151 lulus, termasuk test mock DNS dan fetch tanpa jaringan.
+- Modul `src/ai/ask.js`, `src/ai/context.js`, routing, menu, ingatan per user, dan test sudah ditambahkan.
+- `node --check` untuk modul AI, routing, menu, dan test lolos.
+- `pnpm test` 160/160 lulus, termasuk test mock DNS, fetch, cuaca, pencarian, dan RSS tanpa jaringan.
 - DNS `_llm.chiize.my.id` dinyatakan sudah diset di IDwebhost, tetapi nameserver baru belum teresolusi saat peninjauan; belum diverifikasi dari mesin bot.
 - Belum terverifikasi: koneksi ke Colab, dukungan `think:false` di `/api/chat`, kualitas persona di `qwen3:8b`, dan perilaku pembocoran system prompt di model nyata.
+- `ASK_SEARCH_API_URL` dan `ASK_SOCIAL_FEEDS` belum diisi, jadi pencarian web dan RSS X/Threads belum aktif di bot berjalan.

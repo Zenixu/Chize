@@ -511,10 +511,10 @@ function createAskController(deps = {}) {
       if (answer) parts.push(`${mentions} — ${answer}`);
       if (translations.length) parts.push(translations.join('\n'));
       const content = parts.join('\n').slice(0, ASK_MAX_OUTPUT_CHARS)
-        || '❌ Chize lagi tidur, gabisa jawab dulu. Coba lagi nanti ya.';
+        || 'shtt, Chize lagi tidur, jangan berisik.';
       await safeReply(batch.replyTarget, content);
     } catch {
-      await safeReply(batch.replyTarget, '❌ Chize lagi tidur, gabisa jawab dulu. Coba lagi nanti ya.');
+      await safeReply(batch.replyTarget, 'shtt, Chize lagi tidur, jangan berisik.');
     } finally {
       for (const entry of batch.entries) activeUsers.delete(entry.userId);
       activeBatches -= 1;

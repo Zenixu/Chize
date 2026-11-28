@@ -89,7 +89,8 @@ test('SVG kartu memuat avatar, skor, dan label', () => {
 test('payload memakai kartu PNG bila avatar dan render berhasil', async () => {
   const payload = await buildShipPayload(makeUser('111'), makeUser('222'), deps);
   assert.equal(payload.files.length, 1);
-  assert.match(payload.content, /87%|strangers|acquaintances|friends|as lovers|meant to be/);
+  assert.match(payload.files[0].attachment.toString(), /87%|strangers|acquaintances|friends|as lovers|meant to be/);
+  assert.equal(payload.content, undefined);
   assert.deepEqual(payload.allowedMentions, { parse: [] });
 });
 
@@ -100,6 +101,10 @@ test('payload jatuh ke embed bila render gagal', async () => {
   });
   assert.equal(payload.embeds.length, 1);
   assert.equal(payload.files, undefined);
+  const embed = payload.embeds[0].toJSON();
+  assert.equal(embed.fields, undefined);
+  assert.equal(embed.footer, undefined);
+  assert.match(embed.description, /best friends|strangers|friends|as lovers|meant to be|acquaintances/);
 });
 
 test('pasangan khusus selalu dapat 98', () => {
@@ -129,10 +134,10 @@ test('c!ship @user memasangkan author dengan user yang di-tag', async () => {
   const author = makeUser('author');
   const target = makeUser('111');
   const message = makeMessage([target], { content: 'c!ship @target', author });
-  await handleShip(message, deps);
-  assert.equal(message.replies[0].files.length, 1);
-  assert.match(message.replies[0].content, /<@author>/);
-  assert.match(message.replies[0].content, /<@111>/);
+  await handleShip(message, { ...deps, render: () => null });
+  assert.equal(message.replies[0].embeds.length, 1);
+  assert.match(JSON.stringify(message.replies[0]), /<@author>/);
+  assert.match(JSON.stringify(message.replies[0]), /<@111>/);
 });
 
 test('c!ship random mengambil user acak dari guild', async () => {
@@ -143,9 +148,9 @@ test('c!ship random mengambil user acak dari guild', async () => {
     author,
     members: [makeUser('author'), member, makeUser('444', true)],
   });
-  await handleShip(message, deps);
-  assert.equal(message.replies[0].files.length, 1);
-  assert.match(message.replies[0].content, /<@333>/);
+  await handleShip(message, { ...deps, render: () => null });
+  assert.equal(message.replies[0].embeds.length, 1);
+  assert.match(JSON.stringify(message.replies[0]), /<@333>/);
 });
 
 test('c!ship random memakai fetch saat cache kosong', async () => {
@@ -159,9 +164,9 @@ test('c!ship random memakai fetch saat cache kosong', async () => {
       ['555', { id: '555', user: member }],
     ]),
   });
-  await handleShip(message, deps);
-  assert.equal(message.replies[0].files.length, 1);
-  assert.match(message.replies[0].content, /<@555>/);
+  await handleShip(message, { ...deps, render: () => null });
+  assert.equal(message.replies[0].embeds.length, 1);
+  assert.match(JSON.stringify(message.replies[0]), /<@555>/);
 });
 
 test('c!ship random menjelaskan kegagalan fetch member', async () => {
@@ -185,16 +190,17 @@ test('c!ship random menolak guild tanpa member lain', async () => {
   assert.match(message.replies[0], /Tidak ada member lain/);
 });
 
-test('embed fallback menjelaskan cara hitung dan tier', async () => {
+test('embed fallback hanya memuat skor, label, dan tagline', async () => {
   const payload = await buildShipPayload(makeUser('111'), makeUser('222'), {
     fetchAvatar: async () => 'QUJD',
     render: () => null,
   });
   const embed = payload.embeds[0].toJSON();
   assert.match(embed.title, /Ship/);
-  assert.match(JSON.stringify(embed.fields), /SHA-256/);
-  assert.match(JSON.stringify(embed.fields), /meant to be/);
-  assert.match(embed.footer.text, /bukan penilaian nyata/);
+  assert.match(embed.description, /<@111>/);
+  assert.match(embed.description, /<@222>/);
+  assert.equal(embed.fields, undefined);
+  assert.equal(embed.footer, undefined);
 });
 
 test('handleShip membalas kartu untuk dua user valid', async () => {

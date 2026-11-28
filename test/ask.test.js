@@ -261,7 +261,7 @@ test('controller mengirim pesan cadangan bila DNS gagal', async () => {
   const message = makeMessage({ id: 'u1' });
   await controller.handleMessage(message);
   await wait(30);
-  assert.match(message.replies[0].content, /lagi tidur, gabisa jawab/);
+  assert.match(message.replies[0].content, /shtt, Chize lagi tidur, jangan berisik/);
   assert.equal(fetchMock.calls.length, 0);
 });
 
@@ -330,7 +330,7 @@ test('controller tidak retry untuk timeout', async () => {
   await wait(30);
   assert.equal(attempt, 1);
   assert.deepEqual(resolver.calls, [false]);
-  assert.match(message.replies[0].content, /tidak tersedia|lagi tidur/);
+  assert.match(message.replies[0].content, /shtt, Chize lagi tidur, jangan berisik/);
 });
 
 test('controller kirim tautan terjemahan tanpa memanggil LLM', async () => {

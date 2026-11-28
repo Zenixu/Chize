@@ -105,7 +105,7 @@ Default disimpan sebagai konstanta di `src/config.js`. Env `ASK_SYSTEM_PROMPT` h
 - Cooldown: `❌ Sabar dong, tunggu 10 detik lagi ya.`
 - Masih ada pesan diproses: `❌ Masih ada pertanyaan yang diproses. Tunggu sebentar ya.`
 - Antrean global penuh: `❌ Chize lagi penuh tamu, sabar sebentar ya.`
-- LLM tidak tersedia: `❌ Chize lagi tidur, gabisa jawab dulu. Coba lagi nanti ya.`
+- LLM tidak tersedia: `shtt, Chize lagi tidur, jangan berisik.`
 - Bot segera memanggil `sendTyping()` sebelum request jaringan.
 
 ## Keamanan

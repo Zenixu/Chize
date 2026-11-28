@@ -69,9 +69,8 @@ function buildCardSvg(leftBase64, rightBase64, score, label, tagline = '') {
   <circle cx="765" cy="200" r="125" fill="none" stroke="#ffffff" stroke-width="10"/>
   <path d="M480 305 C 425 260 350 220 350 160 C 350 115 385 90 425 90 C 455 90 475 108 480 130 C 485 108 505 90 535 90 C 575 90 610 115 610 160 C 610 220 535 260 480 305 Z" fill="#ff5e8a" stroke="#ffd83d" stroke-width="9" stroke-linejoin="round"/>
   <text x="480" y="205" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="64" font-weight="bold" fill="#ffffff">${score}%</text>
-  <text x="480" y="345" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="30" font-weight="bold" fill="#6b4a3a">— ${label} —</text>
-  <text x="480" y="375" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="20" fill="#8a6150">${tagline}</text>
-  <text x="480" y="402" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#a98270">hash ID · hasil tetap untuk pasangan ini</text>
+  <text x="480" y="352" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="30" font-weight="bold" fill="#6b4a3a">— ${label} —</text>
+  <text x="480" y="386" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="22" fill="#8a6150">${tagline}</text>
 </svg>`;
 }
 
@@ -122,7 +121,7 @@ async function buildShipPayload(userA, userB, deps = {}) {
   const render = deps.render ?? renderCard;
   const score = calculateScore(userA.id, userB.id);
   const verdict = getVerdict(score);
-  const content = `<@${userA.id}> + <@${userB.id}> = **${score}%** — ${verdict.label} 💖\n${verdict.tagline}`;
+  const description = `<@${userA.id}> + <@${userB.id}> = **${score}%** — ${verdict.label}\n${verdict.tagline}`;
   const allowedMentions = { parse: [] };
 
   const [left, right] = await Promise.all([fetchAvatar(userA), fetchAvatar(userB)]);
@@ -130,7 +129,6 @@ async function buildShipPayload(userA, userB, deps = {}) {
     const png = render(buildCardSvg(left, right, score, verdict.label, verdict.tagline));
     if (png) {
       return {
-        content,
         files: [new AttachmentBuilder(png, { name: 'ship.png' })],
         allowedMentions,
       };
@@ -138,20 +136,9 @@ async function buildShipPayload(userA, userB, deps = {}) {
   }
 
   const embed = new EmbedBuilder().setColor(0xff5e8a)
-    .setTitle(`💞 Ship — ${score}%`)
-    .setDescription(`**${verdict.label}** — ${verdict.tagline}`)
-    .addFields({
-      name: '🔢 Cara hitung',
-      value: `SHA-256 dari ID <@${userA.id}> dan <@${userB.id}> yang diurutkan. Urutan mention tidak mengubah skor.`,
-    }, {
-      name: '📊 Tier',
-      value: '0–19 strangers · 20–39 acquaintances · 40–59 friends · 60–79 best friends · 80–94 as lovers · 95–100 meant to be.',
-    })
-    .setFooter({ text: 'Hash ID Discord · hasil tetap untuk pasangan ini · bukan penilaian nyata' })
-    .setTimestamp();
-  const avatarUrl = userA.displayAvatarURL?.({ size: 64 });
-  if (avatarUrl) embed.setThumbnail(avatarUrl);
-  return { content, embeds: [embed], allowedMentions };
+    .setTitle('💞 Ship')
+    .setDescription(description);
+  return { embeds: [embed], allowedMentions };
 }
 
 /**

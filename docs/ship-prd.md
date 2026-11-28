@@ -34,8 +34,9 @@ Ejaan `best friends`, bukan `bestfreind`. Label memakai huruf kecil seperti daft
 
 ## Tampilan pesan dan kartu
 
-- Baris teks: `@userA + @userB = **NN%** — <label> 💖`.
-- Baris tagline pendek sesuai tier, gaya Koya tapi bahasa Inggris:
+- Satu balasan saja, tanpa baris teks tambahan. Isi kartu PNG atau embed fallback sudah memuat skor, label, dan tagline.
+
+Tagline pendek sesuai tier, gaya Koya tapi bahasa Inggris:
 
 | Tier | Tagline |
 | --- | --- |
@@ -46,11 +47,11 @@ Ejaan `best friends`, bukan `bestfreind`. Label memakai huruf kecil seperti daft
 | as lovers | soft launch, hard feelings. |
 | meant to be | the universe is suspiciously loud about this one. |
 
-- Kartu PNG 960×420: background beige hangat, dua avatar bundar di kiri/kanan, hati merah muda dengan outline kuning di tengah, angka persen di dalam hati, lalu label, tagline, dan catatan `hash ID · hasil tetap untuk pasangan ini` di bawahnya.
+- Kartu PNG 960×420: background beige hangat, dua avatar bundar di kiri/kanan, hati merah muda dengan outline kuning di tengah, angka persen di dalam hati, lalu label dan tagline di bawahnya. Tanpa catatan hash atau footer tambahan.
 - Avatar diambil dari `user.displayAvatarURL({ size: 128, extension: 'png' })` supaya unduh cepat. Host wajib `cdn.discordapp.com`.
 - Kartu dibuat dari SVG lalu dikonversi ke PNG memakai `magick -density 96 -quality 85 svg:- png:-` lewat `execFile` (tanpa shell).
 - File sementara hanya di `tmp/` dan dihapus setelah attachment selesai. Tidak ada file permanen.
-- Fallback: bila avatar gagal diunduh atau `magick` tidak ada, kirim embed berisi persen, label, tagline, thumbnail avatar, field **Cara hitung** (SHA-256 ID terurut, urutan mention tidak mengubah skor), field **Tier** (enam rentang), footer `Hash ID Discord · hasil tetap untuk pasangan ini · bukan penilaian nyata`, dan timestamp.
+- Fallback: bila avatar gagal diunduh atau `magick` tidak ada, kirim satu embed ringkas berisi `<@A> + <@B> = **NN%** — <label>` dan tagline. Tanpa field, thumbnail, footer, timestamp, atau penjelasan hash.
 - `allowedMentions: { parse: [] }` pada pesan.
 - Implementasi Koya tidak bisa diverifikasi dari dokumentasi publiknya; bot sejenis umumnya memakai API generator gambar pihak ketiga atau renderer server-side. Chize sengaja merender lokal supaya tidak bergantung API eksternal.
 

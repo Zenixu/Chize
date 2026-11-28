@@ -265,6 +265,23 @@ test('controller mengirim pesan cadangan bila DNS gagal', async () => {
   assert.equal(fetchMock.calls.length, 0);
 });
 
+test('controller memakai override URL untuk uji lokal', async () => {
+  const fetchMock = makeFetch();
+  const memory = makeMemory();
+  const controller = createAskController({
+    botId: 'bot1',
+    batchWindowMs: 1,
+    llmUrl: 'https://override.example',
+    fetch: fetchMock.fetch,
+    readFile: memory.readFile,
+    writeFile: memory.writeFile,
+  });
+  const message = makeMessage({ id: 'u1', content: 'c!ask halo' });
+  await controller.handleMessage(message);
+  await wait(30);
+  assert.equal(fetchMock.calls[0].url, 'https://override.example/api/chat');
+});
+
 test('controller retry hanya untuk network error dengan URL segar', async () => {
   let attempt = 0;
   const fetchMock = {

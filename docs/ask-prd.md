@@ -33,6 +33,7 @@ Perintah obrolan AI untuk Chize. Jawabannya pendek, personality-driven, dan seng
 - Cache URL **60 detik**. Cache negatif juga 60 detik bila resolve gagal. Request yang bersamaan memakai satu resolve yang sama.
 - Validasi URL: protokol harus `https:`, tanpa username/password, tanpa query/hash. Trailing `/` dibuang.
 - Retry: maksimal **satu kali** dengan cache di-force-refresh, hanya bila gagal karena network error atau HTTP 5xx. Timeout/`AbortError` dan HTTP 4xx langsung fallback tanpa retry, supaya user tidak menunggu sampai ~50 detik. Bila tetap gagal, kirim pesan cadangan.
+- Untuk uji lokal, `ASK_LLM_URL` bisa diisi URL HTTPS langsung. Ini mengabaikan TXT dan hanya dipakai sementara; bila dikosongkan, bot kembali membaca buku alamat DNS.
 
 ## Request LLM
 
@@ -183,7 +184,7 @@ Tidak ada dependency npm baru. `dns.promises` dan `fetch` sudah tersedia di Node
 
 - Modul `src/ai/ask.js`, `src/ai/context.js`, routing, menu, ingatan per user, dan test sudah ditambahkan.
 - `node --check` untuk modul AI, routing, menu, dan test lolos.
-- `pnpm test` 161/161 lulus, termasuk test mock DNS, fetch, cuaca, pencarian, dan RSS tanpa jaringan.
+- `pnpm test` 162/162 lulus, termasuk test mock DNS, fetch, cuaca, pencarian, dan RSS tanpa jaringan.
 - DNS `_llm.chiize.my.id` dinyatakan sudah diset di IDwebhost, tetapi nameserver baru belum teresolusi saat peninjauan; belum diverifikasi dari mesin bot.
 - Belum terverifikasi: koneksi ke Colab, dukungan `think:false` di `/api/chat`, kualitas persona di `qwen3:8b`, dan perilaku pembocoran system prompt di model nyata.
 - `ASK_SEARCH_API_URL` dan `ASK_SOCIAL_FEEDS` belum diisi, jadi pencarian web dan RSS X/Threads belum aktif di bot berjalan.

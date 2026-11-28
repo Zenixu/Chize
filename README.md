@@ -28,6 +28,11 @@ Tanpa `Message Content Intent`, gateway menolak koneksi dengan `Used disallowed 
 `ENABLE_GUILD_MEMBERS=1` dipakai `c!ship random`. Untuk `c!ask`, isi alamat LLM lewat TXT
 `_llm.chiize.my.id` atau override sementara `ASK_LLM_URL`.
 
+Voice chat butuh `Gateway Voice State Intent`, `ffmpeg`, whisper.cpp plus model Indonesia, dan
+Edge TTS. Default suara Chize: `id-ID-GadisNeural`, rate `1.03`, pitch `+12Hz`, volume `+0%`.
+Isi `VOICE_WHISPER_BIN` dan `VOICE_WHISPER_MODEL`; variabel TTS sudah ada default di `.env.example`.
+Piper bisa dipakai lewat `VOICE_TTS_PROVIDER=piper` bila butuh jalur offline.
+
 ## Command
 
 - `c!menu` — daftar command.
@@ -36,6 +41,8 @@ Tanpa `Message Content Intent`, gateway menolak koneksi dengan `Used disallowed 
 - `c!help action` — daftar command action.
 - `c!help trivia` — detail trivia.
 - `c!help ask` — detail obrolan Chize.
+- `c!join` — masuk voice channel dan aktifkan ngobrol suara.
+- `c!leave` — keluar voice channel.
 - `c!kbbi <kata>` — tanya arti kata; balasan `tidak ada dalam KBBI` bila kata tidak dikenal.
 - `c!hug @user`, `c!pat @user`, `c!slap @user`, dan action lain — GIF anime dari nekos.best.
 - `c!trivia` — menu kategori dan ronde trivia; jawab dengan mengetik kata di chat.

@@ -1,0 +1,280 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const { PassThrough, Readable } = require('node:stream');
+const { createLlmGate } = require('../src/ai/gate');
+const { createVoiceSession } = require('../src/voice/session');
+const { pcmToWav, parseWavPcm, resamplePcm, createPcmCollector } = require('../src/voice/audio');
+const { cleanTranscript, transcribePcm } = require('../src/voice/stt');
+const { splitSentences, synthesizePcm } = require('../src/voice/tts');
+const { escapeSsml, synthesizeEdgeStream } = require('../src/voice/tts-edge');
+const { createVoiceController } = require('../src/voice/controller');
+
+/**
+ * Buat player voice palsu yang langsung idle setelah play.
+ * @returns {object} player dan catatan playback
+ */
+function makePlayer() {
+  const emitter = new EventEmitter();
+  const played = [];
+  const player = {
+    played,
+    stopped: 0,
+    state: { status: 'idle' },
+    play(resource) {
+      played.push(resource);
+      this.state.status = 'playing';
+      process.nextTick(() => {
+        this.state.status = 'idle';
+        emitter.emit('stateChange', { status: 'playing' }, { status: 'idle' });
+      });
+    },
+    stop() {
+      this.stopped += 1;
+      this.state.status = 'idle';
+    },
+    on: emitter.on.bind(emitter),
+    off: emitter.off.bind(emitter),
+  };
+  return player;
+}
+
+/** @returns {object} voice library palsu */
+function makeVoice(connectionOverrides = {}) {
+  const player = makePlayer();
+  const connection = {
+    subscribe: () => null,
+    receiver: { subscribe: () => new PassThrough(), speaking: new EventEmitter() },
+    destroy: () => null,
+    ...connectionOverrides,
+  };
+  return {
+    player,
+    connection,
+    joinVoiceChannel: () => connection,
+    createAudioPlayer: () => player,
+    createAudioResource: (stream, options) => ({ stream, options }),
+    StreamType: { Raw: 'raw' },
+    AudioPlayerStatus: { Idle: 'idle' },
+    EndBehaviorType: { AfterSilence: 1 },
+  };
+}
+
+/** @returns {object} pesan Discord palsu untuk voice command */
+function makeMessage(content = 'c!join') {
+  const sends = [];
+  const members = new Map([['bot', { user: { bot: true } }], ['u1', { user: { bot: false } }]]);
+  return {
+    sends,
+    content,
+    guild: { id: 'g1' },
+    author: { id: 'u1' },
+    member: { voice: { channel: { id: 'v1', guild: { voiceAdapterCreator: () => () => null }, members } } },
+    channel: {
+      id: 'c1',
+      send: async (payload) => { sends.push(payload); return payload; },
+    },
+  };
+}
+
+test('gate LLM membatasi request aktif', () => {
+  const gate = createLlmGate(1);
+  assert.equal(gate.tryAcquire(), true);
+  assert.equal(gate.tryAcquire(), false);
+  gate.release();
+  assert.equal(gate.tryAcquire(), true);
+});
+
+test('WAV dan resample PCM berputar dengan benar', () => {
+  const pcm = Buffer.alloc(16000 * 2);
+  const wav = pcmToWav(pcm, 16000, 1);
+  const parsed = parseWavPcm(wav);
+  assert.equal(parsed.sampleRate, 16000);
+  assert.equal(parsed.channels, 1);
+  assert.equal(parsed.pcm.length, pcm.length);
+  const stereo = resamplePcm(pcm, 16000, 1, 48000, 2);
+  assert.equal(stereo.length, 48000 * 2 * 2);
+});
+
+test('collector mengubah 48 kHz stereo jadi mono 16 kHz', () => {
+  const collector = createPcmCollector();
+  collector.push(Buffer.alloc(48000 * 2 * 2));
+  assert.equal(collector.durationMs(), 1000);
+  const pcm = collector.take();
+  assert.ok(pcm.length > 31000 && pcm.length < 33000);
+  assert.equal(collector.durationMs(), 0);
+});
+
+test('transcribePcm memanggil whisper dan membersihkan file sementara', async () => {
+  const removed = [];
+  const transcript = await transcribePcm(Buffer.alloc(3200), {
+    bin: '/bin/whisper',
+    model: '/model/ggml.bin',
+    id: 'test-id',
+    tmpDir: '/tmp/voice-test',
+    run: async (bin, args) => {
+      assert.equal(bin, '/bin/whisper');
+      assert.ok(args.includes('/model/ggml.bin'));
+      return { stdout: '  halo   dunia  ' };
+    },
+    writeFile: async () => null,
+    readFile: async () => { throw new Error('tidak dipakai'); },
+    unlink: async (file) => { removed.push(file); },
+  });
+  assert.equal(transcript, 'halo dunia');
+  assert.deepEqual(removed.sort(), ['/tmp/voice-test/test-id.txt', '/tmp/voice-test/test-id.wav']);
+});
+
+test('transcribePcm menolak konfigurasi kosong', async () => {
+  await assert.rejects(() => transcribePcm(Buffer.alloc(10), { bin: '', model: '' }), /STT tidak tersedia/);
+  assert.equal(cleanTranscript('  a  b  '), 'a b');
+});
+
+test('synthesizePcm mengubah WAV Piper jadi PCM Discord', async () => {
+  const wav = pcmToWav(Buffer.alloc(22050 * 2), 22050, 1);
+  const pcm = await synthesizePcm('halo', {
+    bin: '/bin/piper',
+    model: '/model/voice.onnx',
+    run: async (bin, args, text) => {
+      assert.equal(bin, '/bin/piper');
+      assert.equal(text, 'halo');
+      return wav;
+    },
+  });
+  assert.equal(pcm.length, 48000 * 2 * 2);
+  assert.deepEqual(splitSentences('Halo. Apa kabar? Baik.'), ['Halo.', 'Apa kabar?', 'Baik.']);
+});
+
+test('escapeSsml mengamankan teks sebelum masuk SSML', () => {
+  assert.equal(escapeSsml('Halo & <duniaku> "Chize"'), 'Halo &amp; &lt;duniaku&gt; &quot;Chize&quot;');
+});
+
+test('synthesizeEdgeStream memakai GadisNeural dengan rate dan pitch', async () => {
+  const calls = [];
+  const client = {
+    setMetadata: async (voice, format) => { calls.push({ voice, format }); },
+    toStream: async (text, options) => {
+      calls.push({ text, options });
+      return { audioStream: new PassThrough() };
+    },
+  };
+  const result = await synthesizeEdgeStream('Halo, aku Chize.', {
+    client,
+    voice: 'id-ID-GadisNeural',
+    rate: 1.03,
+    pitch: '+12Hz',
+    volume: '+0%',
+  });
+  assert.equal(result.inputType, 'arbitrary');
+  assert.equal(calls[0].voice, 'id-ID-GadisNeural');
+  assert.deepEqual(calls[1].options, { rate: 1.03, pitch: '+12Hz', volume: '+0%' });
+});
+
+test('sesi voice membatasi konteks RAM dan dibersihkan saat close', () => {
+  const session = createVoiceSession({
+    guildId: 'g1',
+    channelId: 'v1',
+    textChannelId: 'c1',
+    speakerId: 'u1',
+    contextTurns: 2,
+  });
+  for (let index = 0; index < 5; index += 1) session.appendTurn(`tanya ${index}`, `jawab ${index}`);
+  assert.equal(session.context.length, 4);
+  assert.equal(session.contextLines().length, 4);
+  assert.equal(session.context.at(-1).text, 'jawab 4');
+  session.close();
+  assert.equal(session.context.length, 0);
+  assert.equal(session.closed, true);
+});
+
+test('handleCommand join dan leave mengelola sesi', async () => {
+  const voice = makeVoice();
+  const controller = createVoiceController({ voice });
+  const joinMessage = makeMessage('c!join');
+  assert.equal(await controller.handleCommand(joinMessage), true);
+  assert.equal(controller.sessions.has('g1'), true);
+  assert.match(joinMessage.sends[0].content, /Chize masuk/);
+
+  const leaveMessage = makeMessage('c!leave');
+  assert.equal(await controller.handleCommand(leaveMessage), true);
+  assert.equal(controller.sessions.has('g1'), false);
+  assert.match(leaveMessage.sends[0].content, /Chize keluar/);
+});
+
+test('join ditolak bila penulis tidak di voice', async () => {
+  const controller = createVoiceController({ voice: makeVoice() });
+  const message = makeMessage('c!join');
+  message.member.voice.channel = null;
+  await controller.handleCommand(message);
+  assert.match(message.sends[0].content, /masuk voice dulu/);
+  assert.equal(controller.sessions.size, 0);
+});
+
+test('proses ucapan memakai postChat dengan batas token voice', async () => {
+  const voice = makeVoice();
+  const calls = [];
+  const controller = createVoiceController({
+    voice,
+    resolver: async () => 'https://llm.example',
+    transcribe: async () => 'aku lagi sedih',
+    synthesize: async () => ({ stream: Readable.from([Buffer.alloc(32)]), inputType: 'raw' }),
+    contextBuilder: async () => ({ lines: ['Waktu sekarang (WIB): hari ini.'] }),
+    fetch: async (_url, init) => {
+      calls.push(JSON.parse(init.body));
+      return { ok: true, json: async () => ({ message: { content: 'Aku denger, cerita dong.' } }) };
+    },
+  });
+  const session = createVoiceSession({
+    guildId: 'g1',
+    channelId: 'v1',
+    textChannelId: 'c1',
+    speakerId: 'u1',
+    textChannel: makeMessage().channel,
+    player: voice.player,
+  });
+  await controller.processUtterance(session, Buffer.alloc(3200));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.num_predict, 128);
+  assert.match(calls[0].messages[0].content, /Waktu sekarang/);
+  assert.match(calls[0].messages[1].content, /aku lagi sedih/);
+  assert.equal(session.context.length, 2);
+  assert.equal(voice.player.played.length, 1);
+});
+
+test('gate penuh memicu fallback suara tanpa memanggil LLM', async () => {
+  const voice = makeVoice();
+  const gate = createLlmGate(1);
+  gate.tryAcquire();
+  let fetchCalls = 0;
+  const spoken = [];
+  const controller = createVoiceController({
+    voice,
+    gate,
+    wait: async () => null,
+    transcribe: async () => 'halo',
+    synthesize: async (text) => {
+      spoken.push(text);
+      return { stream: Readable.from([Buffer.alloc(32)]), inputType: 'raw' };
+    },
+    fetch: async () => { fetchCalls += 1; throw new Error('tidak boleh dipanggil'); },
+  });
+  const session = createVoiceSession({
+    guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
+    textChannel: makeMessage().channel, player: voice.player,
+  });
+  await controller.processUtterance(session, Buffer.alloc(3200));
+  assert.equal(fetchCalls, 0);
+  assert.match(spoken.join(' '), /lagi tidur jangan berisik/);
+});
+
+test('barge-in menghentikan playback dan menaikkan token', async () => {
+  const voice = makeVoice();
+  const controller = createVoiceController({ voice });
+  await controller.handleCommand(makeMessage('c!join'));
+  const session = controller.sessions.get('g1');
+  session.setPlaying(true);
+  voice.connection.receiver.speaking.emit('start', 'u1');
+  assert.equal(voice.player.stopped, 1);
+  assert.equal(session.playbackToken, 1);
+  session.close();
+});

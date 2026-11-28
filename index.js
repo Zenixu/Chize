@@ -24,6 +24,7 @@ const {
 } = require('./src/games/tebakAngka');
 const { handleShip } = require('./src/games/ship');
 const { createAskController } = require('./src/ai/ask');
+const { createVoiceController } = require('./src/voice');
 const {
   handleCommand: handleTodCommand,
   handleInteraction: handleTodInteraction,
@@ -39,17 +40,20 @@ const intents = [
   GatewayIntentBits.Guilds,
   GatewayIntentBits.GuildMessages,
   GatewayIntentBits.MessageContent,
+  GatewayIntentBits.GuildVoiceStates,
 ];
 if (process.env.ENABLE_GUILD_MEMBERS === '1') intents.push(GatewayIntentBits.GuildMembers);
 const client = new Client({ intents });
 
 let askController = null;
+let voiceController = null;
 
 client.on('messageCreate', async (message) => {
   try {
     if (message.author.bot || !message.guild) return;
 
     if (askController && await askController.handleMessage(message)) return;
+    if (voiceController && await voiceController.handleCommand(message)) return;
 
     const content = message.content.trim();
     if (content === `${PREFIX}ta stop`) {
@@ -184,6 +188,7 @@ client.on('interactionCreate', async (interaction) => {
 client.once('clientReady', () => {
   console.log(`Chize aktif: ${client.user.tag}`);
   askController = createAskController({ botId: client.user.id });
+  voiceController = createVoiceController();
 });
 
 const token = process.env.DISCORD_BOT_TOKEN;

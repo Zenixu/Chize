@@ -18,7 +18,7 @@ function sendMenu(message) {
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
     .setTitle(`${PREFIX}menu — Chize`)
-    .setDescription('Bot mini games, action, dan obrolan. Pilih topik bantuan di bawah.')
+    .setDescription('Bot mini games, action, obrolan teks, dan obrolan suara. Pilih topik bantuan di bawah.')
     .addFields(
       {
         name: '🎭 Action',
@@ -36,6 +36,13 @@ function sendMenu(message) {
           `\`${PREFIX}ta\` — tebak angka`,
           `\`${PREFIX}ship @userA @userB\` — skor cocok`,
           `\`${PREFIX}tod\` — truth or dare`,
+        ].join('\n'),
+      },
+      {
+        name: '🎙️ Voice',
+        value: [
+          `\`${PREFIX}join\` — masuk voice dan ngobrol suara`,
+          `\`${PREFIX}leave\` — keluar voice`,
         ].join('\n'),
       },
       {

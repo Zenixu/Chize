@@ -16,10 +16,10 @@ const {
   ASK_MAX_TOKENS,
   ASK_COOLDOWN_MS,
   ASK_QUEUE_LIMIT,
-  ASK_GLOBAL_QUEUE_LIMIT,
   ASK_TYPING_INTERVAL_MS,
   ASK_DEFAULT_SYSTEM_PROMPT,
 } = require('../config');
+const { createLlmGate } = require('./gate');
 const { buildContext } = require('./context');
 
 const MEMORY_PATH = path.join(__dirname, '..', '..', 'data', 'ai', 'user-memory.json');
@@ -302,7 +302,7 @@ function isRetryableError(error) {
  * @param {string} url base URL LLM
  * @param {string} system system prompt
  * @param {Array<object>} entries peserta batch
- * @param {object} deps dependency fetch dan timeout
+ * @param {object} deps dependency fetch, timeout, dan maxTokens
  * @returns {Promise<string>} jawaban model
  */
 async function postChat(url, system, entries, deps) {
@@ -320,7 +320,7 @@ async function postChat(url, system, entries, deps) {
     ],
     stream: false,
     think: false,
-    options: { num_predict: ASK_MAX_TOKENS, repeat_penalty: 1.1 },
+    options: { num_predict: deps.maxTokens ?? ASK_MAX_TOKENS, repeat_penalty: 1.1 },
   };
   const response = await deps.fetch(`${url}/api/chat`, {
     method: 'POST',
@@ -427,7 +427,7 @@ function createAskController(deps = {}) {
   const batches = new Map();
   const cooldowns = new Map();
   const activeUsers = new Set();
-  let activeBatches = 0;
+  const llmGate = deps.llmGate ?? createLlmGate();
 
   /**
    * Proses satu pesan dan masukkan ke batch channel bila valid.
@@ -458,7 +458,7 @@ function createAskController(deps = {}) {
       await sendToChannel(message, 'Masih ada pertanyaan yang diproses. Tunggu sebentar ya.');
       return true;
     }
-    if (activeBatches >= ASK_GLOBAL_QUEUE_LIMIT) {
+    if (!llmGate.tryAcquire()) {
       await sendToChannel(message, 'Chize lagi penuh tamu, sabar sebentar ya.');
       return true;
     }
@@ -474,7 +474,6 @@ function createAskController(deps = {}) {
         typingTimer: null,
       };
       batches.set(channelId, batch);
-      activeBatches += 1;
       safeTyping(message.channel);
       batch.typingTimer = setIntervalFn(() => safeTyping(message.channel), ASK_TYPING_INTERVAL_MS);
     }
@@ -565,7 +564,7 @@ function createAskController(deps = {}) {
       await sendToChannel(batch.replyTarget, 'shtt, chize lagi tidur jangan berisik');
     } finally {
       for (const entry of batch.entries) activeUsers.delete(entry.userId);
-      activeBatches -= 1;
+      llmGate.release();
     }
   }
 
@@ -586,5 +585,6 @@ module.exports = {
   trimIncompleteSentence,
   isRetryableError,
   extractQuestion,
+  postChat,
   createAskController,
 };

@@ -88,6 +88,8 @@ Tidak ada dependency npm baru. ImageMagick dipakai sebagai tool sistem yang suda
 ## Status verifikasi
 
 - ImageMagick terverifikasi bisa mengubah SVG stdin menjadi PNG di mesin ini.
-- Akses REST `/guilds/<id>/members` dengan token bot menghasilkan `403 Missing Access` untuk guild yang ada (26 Nov 2026), sehingga toggle Server Members Intent wajib aktif.
+- Akses REST `/guilds/<id>/members` awalnya `403 Missing Access` sebelum toggle Server Members Intent aktif (26 Nov 2026).
+- 28 Nov 2026: aplikasi punya `gateway_guild_members_limited=true`; `ENABLE_GUILD_MEMBERS=1` ditambahkan ke `.env` dan bot direstart tanpa `Used disallowed intents`.
+- Setelah restart, fetch anggota guild nyata berhasil: 15 dan 17 member. `c!ship random` dengan data guild nyata menghasilkan kartu PNG, bukan pesan error.
 - `pnpm test` 135/135 lulus setelah implementasi.
-- Belum terverifikasi: kartu PNG, embed, dan `random` di Discord live setelah intent diaktifkan.
+- Belum terverifikasi: pengiriman `c!ship random` lewat pesan Discord live (handler sudah diuji dengan data guild nyata).

@@ -81,7 +81,7 @@ async function synthesizePcm(text, deps = {}) {
  * @returns {Promise<{stream: object, inputType: string}>} stream audio
  */
 async function synthesizeAudio(text, deps = {}) {
-  const provider = deps.provider ?? process.env.VOICE_TTS_PROVIDER ?? VOICE_TTS_PROVIDER;
+  const provider = deps.provider || process.env.VOICE_TTS_PROVIDER || VOICE_TTS_PROVIDER;
   if (provider === 'edge') return synthesizeEdgeStream(text, deps.edgeDeps ?? {});
   if (provider !== 'piper') throw new Error(`Provider TTS tidak dikenal: ${provider}`);
   const pcm = await synthesizePcm(text, deps.piperDeps ?? {});

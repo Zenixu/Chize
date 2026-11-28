@@ -21,6 +21,24 @@ function escapeSsml(text) {
     .replace(/'/g, '&apos;');
 }
 
+let sharedClient = null;
+
+/**
+ * Buat atau ambil klien Edge TTS yang dipakai ulang.
+ * @param {object} deps opsi timeout
+ * @returns {object} klien MsEdgeTTS
+ */
+function getClient(deps) {
+  if (deps.client) return deps.client;
+  if (!sharedClient) {
+    sharedClient = new MsEdgeTTS({
+      connectionTimeoutMs: deps.connectionTimeoutMs ?? 10000,
+      synthesisTimeoutMs: deps.timeoutMs ?? VOICE_TTS_TIMEOUT_MS,
+    });
+  }
+  return sharedClient;
+}
+
 /**
  * Synthesize suara Chize lewat Edge TTS.
  * @param {string} text kalimat yang dibacakan
@@ -32,15 +50,16 @@ async function synthesizeEdgeStream(text, deps = {}) {
   const rate = Number(deps.rate ?? process.env.VOICE_TTS_RATE ?? VOICE_TTS_RATE);
   const pitch = deps.pitch ?? process.env.VOICE_TTS_PITCH ?? VOICE_TTS_PITCH;
   const volume = deps.volume ?? process.env.VOICE_TTS_VOLUME ?? VOICE_TTS_VOLUME;
-  const client = deps.client ?? new MsEdgeTTS({
-    connectionTimeoutMs: deps.connectionTimeoutMs ?? 10000,
-    synthesisTimeoutMs: deps.timeoutMs ?? VOICE_TTS_TIMEOUT_MS,
-  });
-
-  await client.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-  const { audioStream } = await client.toStream(escapeSsml(text), { rate, pitch, volume });
-  if (!audioStream) throw new Error('Edge TTS tidak mengembalikan audio');
-  return { stream: audioStream, inputType: 'arbitrary' };
+  const client = getClient(deps);
+  try {
+    await client.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+    const { audioStream } = await client.toStream(escapeSsml(text), { rate, pitch, volume });
+    if (!audioStream) throw new Error('Edge TTS tidak mengembalikan audio');
+    return { stream: audioStream, inputType: 'arbitrary' };
+  } catch (error) {
+    if (!deps.client) sharedClient = null;
+    throw error;
+  }
 }
 
 module.exports = { escapeSsml, synthesizeEdgeStream };

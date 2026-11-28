@@ -109,6 +109,45 @@ function pcmDurationMs(pcm, sampleRate, channels = 1) {
 }
 
 /**
+ * Hitung RMS PCM s16le, dipakai sebagai gate energi suara.
+ * @param {Buffer} pcm data s16le
+ * @returns {number} RMS 0–1
+ */
+function pcmRms(pcm) {
+  if (!pcm?.length) return 0;
+  let sum = 0;
+  let count = 0;
+  for (let offset = 0; offset + 1 < pcm.length; offset += 2) {
+    const value = pcm.readInt16LE(offset) / 32768;
+    sum += value * value;
+    count += 1;
+  }
+  return count ? Math.sqrt(sum / count) : 0;
+}
+
+/**
+ * Buang hening di awal dan akhir PCM.
+ * @param {Buffer} pcm data s16le mono
+ * @param {number} threshold ambang RMS per frame
+ * @param {number} sampleRate sample rate
+ * @returns {Buffer} PCM sudah dipangkas
+ */
+function trimSilence(pcm, threshold = 0.01, sampleRate = VOICE_INPUT_RATE) {
+  const frameSize = Math.max(1, Math.floor(sampleRate / 50)) * 2;
+  const frames = [];
+  for (let offset = 0; offset + frameSize <= pcm.length; offset += frameSize) {
+    frames.push(pcm.subarray(offset, offset + frameSize));
+  }
+  if (!frames.length) return pcm;
+  let first = 0;
+  let last = frames.length - 1;
+  while (first <= last && pcmRms(frames[first]) < threshold) first += 1;
+  while (last >= first && pcmRms(frames[last]) < threshold) last -= 1;
+  if (first > last) return Buffer.alloc(0);
+  return Buffer.concat(frames.slice(first, last + 1));
+}
+
+/**
  * Kumpulkan PCM 48 kHz stereo dari Discord lalu jadi mono 16 kHz untuk STT.
  * @returns {{push: Function, take: Function, reset: Function, durationMs: Function}} collector
  */
@@ -146,5 +185,7 @@ module.exports = {
   parseWavPcm,
   resamplePcm,
   pcmDurationMs,
+  pcmRms,
+  trimSilence,
   createPcmCollector,
 };

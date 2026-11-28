@@ -9,6 +9,7 @@ const { cleanTranscript, transcribePcm } = require('../src/voice/stt');
 const { splitSentences, synthesizePcm } = require('../src/voice/tts');
 const { escapeSsml, synthesizeEdgeStream } = require('../src/voice/tts-edge');
 const { createVoiceController } = require('../src/voice/controller');
+const { VOICE_DEFAULT_SYSTEM_PROMPT } = require('../src/config');
 
 /**
  * Buat player voice palsu yang langsung idle setelah play.
@@ -60,6 +61,20 @@ function makeVoice(connectionOverrides = {}) {
   };
 }
 
+/**
+ * Buat PCM non-sunyi untuk test gate.
+ * @param {number} ms durasi
+ * @returns {Buffer} PCM mono 16 kHz
+ */
+function makeSpeechPcm(ms = 800) {
+  const frames = Math.floor((16000 * ms) / 1000);
+  const pcm = Buffer.alloc(frames * 2);
+  for (let frame = 0; frame < frames; frame += 1) {
+    pcm.writeInt16LE(frame % 2 ? -12000 : 12000, frame * 2);
+  }
+  return pcm;
+}
+
 /** @returns {object} pesan Discord palsu untuk voice command */
 function makeMessage(content = 'c!join') {
   const sends = [];
@@ -76,6 +91,11 @@ function makeMessage(content = 'c!join') {
     },
   };
 }
+
+test('persona voice menyatakan Chize bisa mendengar', () => {
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /sedang mendengar/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /Jangan pernah bilang kamu hanya bisa membaca/);
+});
 
 test('gate LLM membatasi request aktif', () => {
   const gate = createLlmGate(1);
@@ -232,11 +252,12 @@ test('proses ucapan memakai postChat dengan batas token voice', async () => {
     textChannel: makeMessage().channel,
     player: voice.player,
   });
-  await controller.processUtterance(session, Buffer.alloc(3200));
+  await controller.processUtterance(session, makeSpeechPcm());
   assert.equal(calls.length, 1);
   assert.equal(calls[0].options.num_predict, 128);
   assert.match(calls[0].messages[0].content, /Waktu sekarang/);
   assert.match(calls[0].messages[1].content, /aku lagi sedih/);
+  assert.doesNotMatch(calls[0].messages[1].content, /^1\. u1:/);
   assert.equal(session.context.length, 2);
   assert.equal(voice.player.played.length, 1);
 });
@@ -262,9 +283,96 @@ test('gate penuh memicu fallback suara tanpa memanggil LLM', async () => {
     guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
     textChannel: makeMessage().channel, player: voice.player,
   });
-  await controller.processUtterance(session, Buffer.alloc(3200));
+  await controller.processUtterance(session, makeSpeechPcm());
   assert.equal(fetchCalls, 0);
   assert.match(spoken.join(' '), /lagi tidur jangan berisik/);
+});
+
+test('audio sunyi dan transkrip satu kata tidak dikirim ke LLM', async () => {
+  const voice = makeVoice();
+  let fetchCalls = 0;
+  const spoken = [];
+  const controller = createVoiceController({
+    voice,
+    metrics: () => null,
+    resolver: async () => 'https://llm.example',
+    transcribe: async () => 'BAS!',
+    synthesize: async (text) => {
+      spoken.push(text);
+      return { stream: Readable.from([Buffer.alloc(16)]), inputType: 'raw' };
+    },
+    fetch: async () => { fetchCalls += 1; throw new Error('tidak boleh dipanggil'); },
+  });
+  const session = createVoiceSession({
+    guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
+    player: voice.player,
+  });
+  await controller.processUtterance(session, Buffer.alloc(16000));
+  assert.equal(fetchCalls, 0);
+  assert.match(spoken.join(' '), /kurang nangkep/);
+});
+
+test('jawaban yang sama dengan giliran sebelumnya diganti', async () => {
+  const voice = makeVoice();
+  const spoken = [];
+  const controller = createVoiceController({
+    voice,
+    metrics: () => null,
+    resolver: async () => 'https://llm.example',
+    transcribe: async () => 'halo Chize apa kabar',
+    synthesize: async (text) => {
+      spoken.push(text);
+      return { stream: Readable.from([Buffer.alloc(16)]), inputType: 'raw' };
+    },
+    fetch: async () => ({ ok: true, json: async () => ({ message: { content: 'Aku baik.' } }) }),
+  });
+  const session = createVoiceSession({
+    guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
+    player: voice.player,
+  });
+  session.appendTurn('halo', 'Aku baik.');
+  await controller.processUtterance(session, makeSpeechPcm());
+  assert.match(spoken.join(' '), /ngulang ya/);
+  assert.notEqual(session.context.at(-1).text, 'Aku baik.');
+});
+
+test('metrik voice tercatat tanpa transkrip', async () => {
+  const voice = makeVoice();
+  const records = [];
+  const controller = createVoiceController({
+    voice,
+    metrics: (entry) => records.push(entry),
+    resolver: async () => 'https://llm.example',
+    transcribe: async () => 'halo Chize kamu dengar aku',
+    synthesize: async () => ({ stream: Readable.from([Buffer.alloc(16)]), inputType: 'raw' }),
+    contextBuilder: async () => ({ lines: [] }),
+    fetch: async () => ({ ok: true, json: async () => ({ message: { content: 'Iya, aku dengar.' } }) }),
+  });
+  const session = createVoiceSession({
+    guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
+    player: voice.player,
+  });
+  await controller.processUtterance(session, makeSpeechPcm());
+  const turn = records.find((entry) => entry.stage === 'turn');
+  assert.ok(turn);
+  assert.match(JSON.stringify(turn), /pcmMs/);
+  assert.ok(Number.isFinite(turn.playbackStartMs));
+  assert.doesNotMatch(JSON.stringify(turn), /halo Chize/i);
+});
+
+test('STT server persisten mengirim WAV dan menerima teks', async () => {
+  const calls = [];
+  const result = await transcribePcm(makeSpeechPcm(400), {
+    provider: 'server',
+    url: 'http://127.0.0.1:8080',
+    fetch: async (url, init) => {
+      calls.push({ url, init });
+      return { ok: true, json: async () => ({ text: 'halo Chize' }) };
+    },
+  });
+  assert.equal(result, 'halo Chize');
+  assert.equal(calls[0].url, 'http://127.0.0.1:8080/inference');
+  assert.equal(calls[0].init.method, 'POST');
 });
 
 test('barge-in menghentikan playback dan menaikkan token', async () => {

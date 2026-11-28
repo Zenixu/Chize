@@ -28,10 +28,13 @@ Tanpa `Message Content Intent`, gateway menolak koneksi dengan `Used disallowed 
 `ENABLE_GUILD_MEMBERS=1` dipakai `c!ship random`. Untuk `c!ask`, isi alamat LLM lewat TXT
 `_llm.chiize.my.id` atau override sementara `ASK_LLM_URL`.
 
-Voice chat butuh `Gateway Voice State Intent`, `ffmpeg`, whisper.cpp plus model Indonesia, dan
+Voice chat butuh `Gateway Voice State Intent`, `ffmpeg`, whisper-server plus model Indonesia, dan
 Edge TTS. Default suara Chize: `id-ID-GadisNeural`, rate `1.03`, pitch `+12Hz`, volume `+0%`.
-Isi `VOICE_WHISPER_BIN` dan `VOICE_WHISPER_MODEL`; variabel TTS sudah ada default di `.env.example`.
-Piper bisa dipakai lewat `VOICE_TTS_PROVIDER=piper` bila butuh jalur offline.
+Isi `VOICE_STT_URL=http://127.0.0.1:8080` dan biarkan `VOICE_STT_PROVIDER` kosong supaya Chize
+memakai whisper-server persisten.Jalur CLI lewat `VOICE_STT_PROVIDER=cli` + `VOICE_WHISPER_BIN` dan
+`VOICE_WHISPER_MODEL` hanya untuk fallback; jalur ini memuat model ulang per ucapan dan lambat.
+Variabel TTS sudah ada default di `.env.example`. Piper bisa dipakai lewat `VOICE_TTS_PROVIDER=piper`.
+Cara start whisper-server ada di `docs/voice-chat-prd.md`.
 
 ## Command
 

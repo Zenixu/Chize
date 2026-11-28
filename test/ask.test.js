@@ -11,6 +11,7 @@ const {
   trimIncompleteSentence,
   isRetryableError,
   extractQuestion,
+  postChat,
   createAskController,
 } = require('../src/ai/ask');
 
@@ -97,6 +98,15 @@ function makeMemory() {
     get: () => JSON.parse(store),
   };
 }
+
+test('postChat bisa memakai userContent sebagai pesan user', async () => {
+  const fetchMock = makeFetch();
+  await postChat('https://llm.example', 'persona', [{ userId: 'u1', question: 'halo' }], {
+    fetch: fetchMock.fetch,
+    userContent: 'aku lagi sedih',
+  });
+  assert.equal(fetchMock.calls[0].body.messages[1].content, 'aku lagi sedih');
+});
 
 test('parseLlmUrl hanya menerima HTTPS polos', () => {
   assert.equal(parseLlmUrl('https://abc.trycloudflare.com/'), 'https://abc.trycloudflare.com');

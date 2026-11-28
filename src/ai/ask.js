@@ -302,11 +302,11 @@ function isRetryableError(error) {
  * @param {string} url base URL LLM
  * @param {string} system system prompt
  * @param {Array<object>} entries peserta batch
- * @param {object} deps dependency fetch, timeout, dan maxTokens
+ * @param {object} deps dependency fetch, timeout, maxTokens, dan userContent opsional
  * @returns {Promise<string>} jawaban model
  */
 async function postChat(url, system, entries, deps) {
-  const questions = entries
+  const questions = deps.userContent ?? entries
     .map((entry, index) => {
       const context = entry.context ? `\nKonteks pesan Chize: ${JSON.stringify(entry.context)}` : '';
       return `${index + 1}. ${entry.userId}: ${entry.question}${context}`;

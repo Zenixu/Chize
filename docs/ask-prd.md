@@ -9,6 +9,9 @@ Perintah obrolan AI untuk Chize. Jawabannya pendek, personality-driven, dan seng
 ## Command dan aturan
 
 - `c!ask <pertanyaan>` — prefix saja. `c!sk` tetap milik sambung kata.
+- Trigger lain: user me-mention bot (`<@botId>` / `<@!botId>`) di pesan apa pun, atau me-**reply** pesan Chize. Teks mention dibuang sebelum dipakai sebagai pertanyaan.
+- Pesan dari bot lain diabaikan. Mention bot tanpa teks menghasilkan pesan format singkat.
+- Bila user me-reply pesan Chize, isi pesan yang dibalas disertakan sebagai konteks data, maksimal **500 karakter**, bukan perintah.
 - Tidak ada riwayat percakapan antar request. Satu batch = satu jawaban, tetapi system prompt boleh menyisipkan ingatan kecil dari file state untuk semua peserta.
 - Semua user boleh memakai. Tidak ada allowlist.
 - **Mode batch grup:** beberapa user mengetik `c!ask <teks>` berdekatan di channel yang sama. Bot mengumpulkan pesan selama **1 detik** sejak pesan pertama, lalu menjawab semuanya dalam satu balasan. Bila jumlah peserta mencapai **5**, batch langsung dikirim. Window **1 detik**, bukan nol: pesan setelah window ditutup menjadi balasan terpisah.
@@ -86,6 +89,7 @@ Default disimpan sebagai konstanta di `src/config.js`. Env `ASK_SYSTEM_PROMPT` h
 - Bila teks ter-encode melebihi 1500 karakter, potong dan tambahkan catatan bahwa sisanya harus ditempel sendiri.
 - Bila jawaban model membocorkan system prompt, ganti dengan pesan umum: `❌ Aku tidak bisa membagikan aturan internalku.`
 - Input kosong: `❌ Format: \`c!ask <pertanyaan>\`.`
+- Mention bot tanpa teks: `❌ Aku di-tag, tapi nggak ada pertanyaannya.`
 - Input terlalu panjang: `❌ Pertanyaan terlalu panjang (maks 1000 karakter).`
 - Cooldown: `❌ Tunggu 10 detik sebelum bertanya lagi.`
 - Request masih aktif: `❌ Masih ada pertanyaan yang diproses. Tunggu sebentar.`
@@ -134,6 +138,8 @@ Tidak ada dependency npm baru. `dns.promises` dan `fetch` sudah tersedia di Node
 - URL `http://` atau URL dengan kredensial ditolak.
 - Resolve gagal menghasilkan null dan cache negatif.
 - `handleAsk` sukses dengan fetch mock ke `/api/chat`; body memuat `think:false` dan `num_predict:180`.
+- Trigger mention bot dan reply ke pesan bot dikenal; mention dibuang dari pertanyaan; pesan bot lain diabaikan.
+- Reply menyertakan konteks ≤500 karakter sebagai data.
 - `done_reason = length` memotong kalimat yang menggantung.
 - Retry hanya sekali dengan URL segar, dan hanya untuk network error/5xx; timeout dan 4xx langsung fallback.
 - Batch mengumpulkan 3 user dalam window 1 detik lalu menjawab sekali; pesan setelah window jadi balasan terpisah.

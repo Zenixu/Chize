@@ -52,7 +52,7 @@ function sendMenu(message) {
         name: '📚 Lainnya',
         value: [
           `\`${PREFIX}kbbi <kata>\` — arti kata`,
-          `\`${PREFIX}ask <pertanyaan>\` — ngobrol dengan AI Chize`,
+          `\`${PREFIX}ask <pertanyaan>\` — ngobrol sama Chize`,
           `\`${PREFIX}information\` — tentang Chize dan pembuat`,
           `\`${PREFIX}update\` — daftar pembaruan`,
         ].join('\n'),
@@ -95,7 +95,7 @@ function sendHelp(message, topic) {
         value: [
           `\`${PREFIX}help sk\`, \`${PREFIX}help trivia\`, \`${PREFIX}help tk\``,
           `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\``,
-          `\`${PREFIX}help ask\` — ngobrol dengan AI`,
+          `\`${PREFIX}help ask\` — ngobrol sama Chize`,
         ].join('\n'),
       },
       { name: 'Music', value: `\`${PREFIX}help music\`` },
@@ -314,7 +314,7 @@ function sendTodHelp(message) {
 }
 
 /**
- * Kirim detail command obrolan AI.
+ * Kirim detail command obrolan Chize.
  * @param {import('discord.js').Message} message pesan pemicu
  * @returns {Promise<import('discord.js').Message>} balasan embed
  */
@@ -339,7 +339,7 @@ const UPDATE_NOTES = [
   `\`${PREFIX}ta\` — tebak angka: normal (1–100), hard (1–200), maksimal 2 pemain bergiliran.`,
   `\`${PREFIX}ship\` — skor cocok lewat kartu PNG; \`@user\`, dua user, atau \`random\`.`,
   `\`${PREFIX}tod\` — truth or dare Bahasa Indonesia dengan opsi 18+.`,
-  `\`${PREFIX}ask\` — ngobrol dengan AI Chize; bisa bareng beberapa orang.`,
+  `\`${PREFIX}ask\` — ngobrol sama Chize; bisa bareng beberapa orang.`,
   `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\` — panduan game baru.`,
   `\`${PREFIX}information\` — info Chize dan kontak pembuat.`,
   `\`${PREFIX}update\` — daftar pembaruan tanpa perlu cari changelog.`,

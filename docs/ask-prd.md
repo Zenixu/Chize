@@ -101,10 +101,10 @@ Default disimpan sebagai konstanta di `src/config.js`. Env `ASK_SYSTEM_PROMPT` h
 - Input kosong: `❌ Format: \`c!ask <pertanyaan>\`.`
 - Mention bot tanpa teks: `❌ Aku di-tag, tapi nggak ada pertanyaannya.`
 - Input terlalu panjang: `❌ Pertanyaan terlalu panjang (maks 1000 karakter).`
-- Cooldown: `❌ Tunggu 10 detik sebelum bertanya lagi.`
-- Request masih aktif: `❌ Masih ada pertanyaan yang diproses. Tunggu sebentar.`
-- Antrean global penuh: `❌ AI sedang penuh. Coba lagi sebentar.`
-- LLM tidak tersedia: `❌ AI sedang tidak tersedia. Coba lagi nanti.`
+- Cooldown: `❌ Sabar dong, tunggu 10 detik lagi ya.`
+- Masih ada pesan diproses: `❌ Masih ada pertanyaan yang diproses. Tunggu sebentar ya.`
+- Antrean global penuh: `❌ Chize lagi penuh tamu, sabar sebentar ya.`
+- LLM tidak tersedia: `❌ Chize lagi tidur, gabisa jawab dulu. Coba lagi nanti ya.`
 - Bot segera memanggil `sendTyping()` sebelum request jaringan.
 
 ## Keamanan
@@ -183,7 +183,7 @@ Tidak ada dependency npm baru. `dns.promises` dan `fetch` sudah tersedia di Node
 
 - Modul `src/ai/ask.js`, `src/ai/context.js`, routing, menu, ingatan per user, dan test sudah ditambahkan.
 - `node --check` untuk modul AI, routing, menu, dan test lolos.
-- `pnpm test` 160/160 lulus, termasuk test mock DNS, fetch, cuaca, pencarian, dan RSS tanpa jaringan.
+- `pnpm test` 161/161 lulus, termasuk test mock DNS, fetch, cuaca, pencarian, dan RSS tanpa jaringan.
 - DNS `_llm.chiize.my.id` dinyatakan sudah diset di IDwebhost, tetapi nameserver baru belum teresolusi saat peninjauan; belum diverifikasi dari mesin bot.
 - Belum terverifikasi: koneksi ke Colab, dukungan `think:false` di `/api/chat`, kualitas persona di `qwen3:8b`, dan perilaku pembocoran system prompt di model nyata.
 - `ASK_SEARCH_API_URL` dan `ASK_SOCIAL_FEEDS` belum diisi, jadi pencarian web dan RSS X/Threads belum aktif di bot berjalan.

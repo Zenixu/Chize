@@ -243,7 +243,7 @@ test('controller memakai cooldown 10 detik per user', async () => {
   await wait(30);
   const second = makeMessage({ id: 'u1', content: 'c!ask dua' });
   await controller.handleMessage(second);
-  assert.match(second.replies[0].content, /Tunggu 10 detik/);
+  assert.match(second.replies[0].content, /tunggu 10 detik lagi/);
   assert.equal(fetchMock.calls.length, 1);
 });
 
@@ -261,7 +261,7 @@ test('controller mengirim pesan cadangan bila DNS gagal', async () => {
   const message = makeMessage({ id: 'u1' });
   await controller.handleMessage(message);
   await wait(30);
-  assert.match(message.replies[0].content, /AI sedang tidak tersedia/);
+  assert.match(message.replies[0].content, /lagi tidur, gabisa jawab/);
   assert.equal(fetchMock.calls.length, 0);
 });
 
@@ -313,7 +313,7 @@ test('controller tidak retry untuk timeout', async () => {
   await wait(30);
   assert.equal(attempt, 1);
   assert.deepEqual(resolver.calls, [false]);
-  assert.match(message.replies[0].content, /tidak tersedia/);
+  assert.match(message.replies[0].content, /tidak tersedia|lagi tidur/);
 });
 
 test('controller kirim tautan terjemahan tanpa memanggil LLM', async () => {

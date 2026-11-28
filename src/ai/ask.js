@@ -384,7 +384,7 @@ function createAskController(deps = {}) {
   /**
    * Proses satu pesan dan masukkan ke batch channel bila valid.
    * @param {object} message pesan Discord
-   * @returns {Promise<boolean>} true bila pesan diproses sebagai AI
+   * @returns {Promise<boolean>} true bila pesan diproses sebagai obrolan Chize
    */
   async function handleMessage(message) {
     const extracted = extractQuestion(message, botId);
@@ -402,15 +402,15 @@ function createAskController(deps = {}) {
     }
     const last = cooldowns.get(userId);
     if (last && now() - last < ASK_COOLDOWN_MS) {
-      await safeReply(message, '❌ Tunggu 10 detik sebelum bertanya lagi.');
+      await safeReply(message, '❌ Sabar dong, tunggu 10 detik lagi ya.');
       return true;
     }
     if (activeUsers.has(userId)) {
-      await safeReply(message, '❌ Masih ada pertanyaan yang diproses. Tunggu sebentar.');
+      await safeReply(message, '❌ Masih ada pertanyaan yang diproses. Tunggu sebentar ya.');
       return true;
     }
     if (activeBatches >= ASK_GLOBAL_QUEUE_LIMIT) {
-      await safeReply(message, '❌ AI sedang penuh. Coba lagi sebentar.');
+      await safeReply(message, '❌ Chize lagi penuh tamu, sabar sebentar ya.');
       return true;
     }
 
@@ -509,10 +509,10 @@ function createAskController(deps = {}) {
       if (answer) parts.push(`${mentions} — ${answer}`);
       if (translations.length) parts.push(translations.join('\n'));
       const content = parts.join('\n').slice(0, ASK_MAX_OUTPUT_CHARS)
-        || '❌ AI sedang tidak tersedia. Coba lagi nanti.';
+        || '❌ Chize lagi tidur, gabisa jawab dulu. Coba lagi nanti ya.';
       await safeReply(batch.replyTarget, content);
     } catch {
-      await safeReply(batch.replyTarget, '❌ AI sedang tidak tersedia. Coba lagi nanti.');
+      await safeReply(batch.replyTarget, '❌ Chize lagi tidur, gabisa jawab dulu. Coba lagi nanti ya.');
     } finally {
       for (const entry of batch.entries) activeUsers.delete(entry.userId);
       activeBatches -= 1;

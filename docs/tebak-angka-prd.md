@@ -40,7 +40,7 @@ Game tebak angka dua pemain. Angka rahasia dipilih bot; pemain bergiliran meneba
 
 - `c!menu` memuat `c!ta`, `c!kbbi`, `c!information`, dan `c!update`.
 - `c!help` tidak menampilkan KBBI lagi; KBBI hanya di menu.
-- `c!information` berisi deskripsi Chize sebagai bot mini games dan music plus kontak pembuat: Instagram `@aruthtale`, Discord `@zennrch`, TikTok `@aruthtale`.
+- `c!information` berisi deskripsi Chize sebagai bot obrolan dan mini games plus kontak pembuat: Instagram `@aruthtale`, Discord `@zennrch`, TikTok `@aruthtale`.
 - `c!update` (alias `c!infoupdate`) menampilkan catatan pembaruan statis dari `src/menu.js`.
 
 ## Struktur yang dipakai

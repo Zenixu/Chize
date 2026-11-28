@@ -2,7 +2,6 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   sendHelp,
-  sendMusicHelp,
   sendMenu,
   sendInformation,
   sendUpdateInfo,
@@ -29,7 +28,7 @@ test('sendHelp tanpa topik tidak menampilkan kbbi', async () => {
   assert.match(embed.title, /help — Chize/);
   assert.deepEqual(
     embed.fields.map((field) => field.name),
-    ['Action', 'Minigame', 'Music'],
+    ['Action', 'Minigame'],
   );
   assert.doesNotMatch(JSON.stringify(embed), /kbbi/i);
   assert.match(embed.fields[0].value, /c!hug/);
@@ -53,26 +52,6 @@ test('sendHelp topik action dan trivia tersedia', async () => {
   await sendHelp(triviaMessage, 'trivia');
   const triviaEmbed = triviaMessage.replies[0].embeds[0].toJSON();
   assert.match(triviaEmbed.title, /help trivia/);
-});
-
-test('sendHelp topik music meneruskan ke help music', async () => {
-  const message = makeMessage();
-  await sendHelp(message, 'music');
-  const embed = message.replies[0].embeds[0].toJSON();
-
-  assert.match(embed.title, /help music/);
-  assert.match(embed.fields.map((field) => field.value).join(' '), /c!play/);
-});
-
-test('sendMusicHelp mencantumkan kontrol dan tombol', async () => {
-  const message = makeMessage();
-  await sendMusicHelp(message);
-  const embed = message.replies[0].embeds[0].toJSON();
-
-  assert.match(embed.fields[0].value, /c!p/);
-  assert.match(embed.fields[1].value, /skip/);
-  assert.match(embed.fields[1].value, /c!join/);
-  assert.match(embed.fields[2].value, /langsung diputar/);
 });
 
 test('sendMenu menampilkan kbbi, tebak angka, information, dan update', async () => {
@@ -100,7 +79,8 @@ test('sendInformation mencantumkan pembuat dan deskripsi bot', async () => {
   assert.match(serialized, /@zennrch/);
   assert.match(serialized, /instagram\.com\/aruthtale/);
   assert.match(serialized, /tiktok\.com\/@aruthtale/);
-  assert.match(embed.description, /mini games dan music/);
+  assert.match(embed.description, /mini games/);
+  assert.doesNotMatch(embed.description, /music/i);
 });
 
 test('sendUpdateInfo menampilkan daftar pembaruan', async () => {

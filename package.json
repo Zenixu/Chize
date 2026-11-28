@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "discord.js": "^14.26.3",
-    "dotenv": "^17.4.2",
-    "shoukaku": "4.3.0"
+    "dotenv": "^17.4.2"
   }
 }

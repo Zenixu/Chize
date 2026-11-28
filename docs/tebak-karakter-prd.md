@@ -18,7 +18,7 @@ Tambah game multiplayer tebak karakter anime dari gambar. Pemain menebak nama ka
 
 ## Alur ronde
 
-1. Bot kirim gambar karakter dan nomor ronde. Nama karakter dan anime tidak boleh muncul di embed, nama file, URL yang terlihat, atau teks gambar.
+1. Bot kirim gambar karakter dan nomor ronde. Nama karakter dan anime tidak boleh muncul di embed, nama file, URL yang terlihat, atau teks gambar. Footer embed menampilkan sisa waktu relativ Discord `<t:detik:R>` dari `startedAt + ROUND_TIMEOUT_MS`, di bawah gambar.
 2. Timer ronde 30 detik.
 3. Detik ke-10: tampilkan clue `Karakter dari anime: <judul>`.
 4. Detik ke-20: tampilkan pola nama karakter, contoh `__a_g __y_`.

@@ -84,6 +84,21 @@ test('pesan ronde tampilkan gambar, bukan metadata jawaban', () => {
   assert.doesNotMatch(JSON.stringify(payload), /Mai Sakurajima|Seishun Buta/);
 });
 
+test('pesan ronde menampilkan sisa waktu relatif dan skip vote', () => {
+  const startedAt = 1700000000000;
+  const payload = buildRoundPayload({
+    roundIndex: 1,
+    rounds: 5,
+    startedAt,
+    character: character(),
+    skipVotes: new Set(['u1']),
+    players: new Set(['u1', 'u2']),
+  });
+  const embed = payload.embeds[0].toJSON();
+  const deadline = Math.floor((startedAt + 30000) / 1000);
+  assert.equal(embed.footer.text, `Sisa waktu: <t:${deadline}:R> · Skip vote: 1/2`);
+});
+
 test('buildCatalog memberi tingkat kesulitan dari popularitas anime', () => {
   const popularities = [500000, 200000, 10000];
   const characters = popularities.map((popularity, index) => ({

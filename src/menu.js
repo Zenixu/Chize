@@ -18,7 +18,7 @@ function sendMenu(message) {
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
     .setTitle(`${PREFIX}menu — Chize`)
-    .setDescription('Bot mini games dan music. Pilih topik bantuan di bawah.')
+    .setDescription('Bot mini games, action, dan obrolan. Pilih topik bantuan di bawah.')
     .addFields(
       {
         name: '🎭 Action',
@@ -37,10 +37,6 @@ function sendMenu(message) {
           `\`${PREFIX}ship @userA @userB\` — skor cocok`,
           `\`${PREFIX}tod\` — truth or dare`,
         ].join('\n'),
-      },
-      {
-        name: '🎵 Music',
-        value: `\`${PREFIX}play\` / \`${PREFIX}p <URL YouTube/Spotify atau teks>\` — putar lagu`,
       },
       {
         name: '❓ Help',
@@ -71,7 +67,6 @@ function sendMenu(message) {
  */
 function sendHelp(message, topic) {
   if (topic === 'sk') return sendSkHelp(message);
-  if (topic === 'music') return sendMusicHelp(message);
   if (topic === 'trivia') return sendTriviaHelp(message);
   if (topic === 'tk') return sendCharacterHelp(message);
   if (topic === 'action') return sendActionHelp(message);
@@ -90,15 +85,11 @@ function sendHelp(message, topic) {
     )
     .addFields(
       { name: 'Action', value: ACTION_COMMAND_LIST },
-      {
-        name: 'Minigame',
-        value: [
-          `\`${PREFIX}help sk\`, \`${PREFIX}help trivia\`, \`${PREFIX}help tk\``,
-          `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\``,
-          `\`${PREFIX}help ask\` — ngobrol sama Chize`,
-        ].join('\n'),
-      },
-      { name: 'Music', value: `\`${PREFIX}help music\`` },
+      { name: 'Minigame', value: [
+        `\`${PREFIX}help sk\`, \`${PREFIX}help trivia\`, \`${PREFIX}help tk\``,
+        `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\``,
+        `\`${PREFIX}help ask\` — ngobrol sama Chize`,
+      ].join('\n') },
     );
 
   return message.reply({ embeds: [embed] });
@@ -197,48 +188,6 @@ function sendCharacterHelp(message) {
         'Jawaban benar pertama dapat 1 poin. Sumber data: AniList.',
       ].join('\n'),
     });
-  return message.reply({ embeds: [embed] });
-}
-
-/**
- * Kirim detail command music.
- * @param {import('discord.js').Message} message pesan pemicu
- * @returns {Promise<import('discord.js').Message>} balasan embed
- */
-function sendMusicHelp(message) {
-  const embed = new EmbedBuilder()
-    .setColor(0x5865f2)
-    .setTitle(`${PREFIX}help music — Chize`)
-    .addFields(
-      {
-        name: '▶ Putar',
-        value: [
-          `\`${PREFIX}play\` / \`${PREFIX}p <URL YouTube>\` — lagu atau playlist`,
-          `\`${PREFIX}play\` / \`${PREFIX}p <URL Spotify>\` — lagu, album, atau playlist`,
-          `\`${PREFIX}play\` / \`${PREFIX}p <teks>\` — cari lagu di YouTube`,
-        ].join('\n'),
-      },
-      {
-        name: '🎛 Kontrol',
-        value: [
-          `\`${PREFIX}join\` — masuk ke voice channel kamu`,
-          `\`${PREFIX}pause\` / \`${PREFIX}resume\``,
-          `\`${PREFIX}skip\` / \`${PREFIX}stop\` — skip hanya oleh requester lagu`,
-          `\`${PREFIX}queue\` / \`${PREFIX}np\``,
-          `\`${PREFIX}shuffle\` / \`${PREFIX}volume <0-100>\``,
-          `\`${PREFIX}remove <nomor>\` / \`${PREFIX}clear\``,
-          `\`${PREFIX}loop\` / \`${PREFIX}loop track|queue|off\``,
-          `\`${PREFIX}autoplay [on|off]\` — lagu serupa saat antrean habis`,
-          `\`${PREFIX}lyrics [judul]\` — lirik lagu saat ini atau judul yang dicari`,
-        ].join('\n'),
-      },
-      {
-        name: '🔘 Tombol',
-        value: 'Pause/Resume, Skip, Stop, Shuffle, Lirik, Autoplay, Volume ±, Queue, Close. Di queue ada Prev/Next, Shuffle, dan Close. Pilih lagu di queue untuk langsung diputar.',
-      },
-    )
-    .setFooter({ text: 'Hanya URL YouTube dan Spotify yang diterima.' });
-
   return message.reply({ embeds: [embed] });
 }
 
@@ -355,7 +304,7 @@ function sendInformation(message) {
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
     .setTitle(`${PREFIX}information — Chize`)
-    .setDescription('Chize adalah bot Discord untuk mini games dan music. Putar lagu dari YouTube atau Spotify, lalu main tebak kata, sambung kata, tebak karakter anime, dan tebak angka.')
+    .setDescription('Chize adalah bot Discord untuk obrolan dan mini games: tebak kata, sambung kata, tebak karakter, tebak angka, skor cocok, dan truth or dare.')
     .addFields({
       name: '👤 Pembuat',
       value: [
@@ -391,7 +340,6 @@ module.exports = {
   sendActionHelp,
   sendTriviaHelp,
   sendCharacterHelp,
-  sendMusicHelp,
   sendTebakAngkaHelp,
   sendShipHelp,
   sendTodHelp,

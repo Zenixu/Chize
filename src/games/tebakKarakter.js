@@ -145,11 +145,18 @@ function buildRoundPayload(game, clue = 'Tebak nama karakter! Gambar akan tampil
   const skip = new ButtonBuilder().setCustomId('tk_skip')
     .setLabel('⏭️ Skip ronde').setStyle(ButtonStyle.Secondary);
   const controls = new ActionRowBuilder().addComponents(skip);
+  const deadline = game.startedAt
+    ? Math.floor((game.startedAt + ROUND_TIMEOUT_MS) / 1000)
+    : null;
+  const footerParts = [];
+  if (deadline) footerParts.push(`Sisa waktu: <t:${deadline}:R>`);
+  if (game.skipVotes?.size) footerParts.push(`Skip vote: ${game.skipVotes.size}/${game.players.size}`);
+  if (!footerParts.length) footerParts.push('Jawab dengan nama karakter.');
   const embed = new EmbedBuilder().setColor(0x5865f2)
     .setTitle(`🖼️ Ronde ${game.roundIndex}/${game.rounds} — Siapa karakter ini?`)
     .setDescription(clue)
     .setImage(game.character.imageUrl)
-    .setFooter({ text: game.skipVotes?.size ? `Skip vote: ${game.skipVotes.size}/${game.players.size}` : 'Jawab dengan nama karakter.' });
+    .setFooter({ text: footerParts.join(' · ') });
   return { embeds: [embed], components: game.answered ? [] : [controls], allowedMentions: { parse: [] } };
 }
 

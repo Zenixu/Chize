@@ -31,13 +31,15 @@ function makeMessage(options = {}) {
   const channel = {
     id: options.channelId ?? 'c1',
     sendTyping: async () => { typing.push(true); },
+    send: async (payload) => { replies.push(payload); return payload; },
   };
   return {
     author: { id: options.id ?? 'u1', bot: options.bot ?? false },
     content: options.content ?? 'c!ask halo',
     channel,
     referencedMessage: options.referenced ?? null,
-    reply: async (payload) => { replies.push(payload); return payload; },
+    reference: options.reference ?? null,
+    fetchReference: options.fetchReference,
     replies,
     typing,
   };
@@ -183,6 +185,29 @@ test('extractQuestion mengenal command, mention, dan reply', () => {
   assert.equal(extractQuestion(makeMessage({ content: 'c!help ask <@bot1>' }), 'bot1'), null);
 });
 
+test('controller memakai fetchReference bila referencedMessage kosong', async () => {
+  const fetchMock = makeFetch();
+  const memory = makeMemory();
+  const controller = createAskController({
+    botId: 'bot1',
+    batchWindowMs: 1,
+    resolver: makeResolver(),
+    fetch: fetchMock.fetch,
+    readFile: memory.readFile,
+    writeFile: memory.writeFile,
+  });
+  const message = makeMessage({
+    id: 'u1',
+    content: 'terus gimana?',
+    reference: { messageId: 'm1' },
+    fetchReference: async () => ({ author: { id: 'bot1' }, content: 'Kamu mau ngobrol?' }),
+  });
+  await controller.handleMessage(message);
+  await wait(30);
+  assert.match(fetchMock.calls[0].body.messages[1].content, /Kamu mau ngobrol\?/);
+  assert.doesNotMatch(message.replies[0].content, /<@u1>/);
+});
+
 test('controller menjawab satu pertanyaan dan mengirim typing', async () => {
   const fetchMock = makeFetch();
   const memory = makeMemory();
@@ -201,7 +226,8 @@ test('controller menjawab satu pertanyaan dan mengirim typing', async () => {
   assert.equal(fetchMock.calls[0].url, 'https://llm.example/api/chat');
   assert.equal(fetchMock.calls[0].body.think, false);
   assert.equal(fetchMock.calls[0].body.options.num_predict, 180);
-  assert.match(message.replies[0].content, /<@u1>/);
+  assert.match(message.replies[0].content, /Halo juga/);
+  assert.doesNotMatch(message.replies[0].content, /<@u1>/);
   assert.equal(message.typing.length, 1);
 });
 
@@ -223,7 +249,8 @@ test('controller menggabungkan tiga user dalam satu balasan', async () => {
   assert.match(fetchMock.calls[0].body.messages[1].content, /u1/);
   assert.match(fetchMock.calls[0].body.messages[1].content, /u3/);
   assert.equal(messages[0].replies.length, 1);
-  assert.match(messages[0].replies[0].content, /<@u1>, <@u2>, <@u3>/);
+  assert.match(messages[0].replies[0].content, /Sip, aku jawab kalian/);
+  assert.doesNotMatch(messages[0].replies[0].content, /<@u1>|<@u2>|<@u3>/);
 });
 
 test('controller memakai cooldown 10 detik per user', async () => {
@@ -261,7 +288,7 @@ test('controller mengirim pesan cadangan bila DNS gagal', async () => {
   const message = makeMessage({ id: 'u1' });
   await controller.handleMessage(message);
   await wait(30);
-  assert.match(message.replies[0].content, /shtt, Chize lagi tidur, jangan berisik/);
+  assert.match(message.replies[0].content, /shtt, chize lagi tidur jangan berisik/);
   assert.equal(fetchMock.calls.length, 0);
 });
 
@@ -330,7 +357,7 @@ test('controller tidak retry untuk timeout', async () => {
   await wait(30);
   assert.equal(attempt, 1);
   assert.deepEqual(resolver.calls, [false]);
-  assert.match(message.replies[0].content, /shtt, Chize lagi tidur, jangan berisik/);
+  assert.match(message.replies[0].content, /shtt, chize lagi tidur jangan berisik/);
 });
 
 test('controller kirim tautan terjemahan tanpa memanggil LLM', async () => {

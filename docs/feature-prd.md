@@ -5,7 +5,7 @@ Tanggal: 2026-11-24.
 
 ## 1. Tujuan
 
-Menambahkan fitur khas Alita ke Chize tanpa mengganggu sambung kata, KBBI, dan music yang sudah berjalan:
+Menambahkan fitur khas Alita ke Chize tanpa mengganggu sambung kata dan KBBI yang sudah berjalan:
 
 1. Action command dengan GIF anime.
 2. Trivia tebak kata bertahap.
@@ -156,7 +156,7 @@ src/
   kbbi.js                        lookup KBBI
   actions/                       handlers dan klien action
   games/                         satu modul per game
-  music/                         queue, router, provider, embed, handler music
+  ai/                            resolver LLM, obrolan, dan konteks
 scripts/                         tugas maintenance manual
   refresh-kbbi.js
   refresh-tebak-karakter.js
@@ -168,19 +168,17 @@ data/
 test/                            satu file test per modul/fitur
   <nama-modul>.test.js
 docs/                            PRD, arsitektur, dan panduan fitur
-lavalink/                        konfigurasi layanan Lavalink
-lavalink-plugins/                plugin binary Lavalink lokal
 ```
 
 Aturan folder:
 
-- Pertahankan folder domain di `src/actions`, `src/games`, dan `src/music`; jangan pindahkan implementasi domain ke `index.js`.
+- Pertahankan folder domain di `src/actions`, `src/games`, dan `src/ai`; jangan pindahkan implementasi domain ke `index.js`.
 - Fitur baru masuk folder domain terdekat. Subfolder baru hanya bila ada beberapa modul yang saling terkait.
 - Data runtime dan snapshot hanya di `data/<domain>/`; jangan taruh JSON katalog di `src/`, `scripts/`, atau root.
 - Script maintenance di `scripts/`. Script yang mengakses jaringan bersifat manual, punya timeout, validasi host dan schema, serta tidak dijalankan test.
 - Unit test di `test/`, sejajar nama modul: `src/games/foo.js` → `test/foo.test.js`. Test tidak mengakses jaringan secara default.
 - Dokumentasi fitur dan keputusan di `docs/`. PRD yang disetujui adalah kontrak perilaku dan wajib diperbarui bersama implementasi.
-- File root hanya untuk bootstrap, konfigurasi package/tool, Docker, dan entrypoint. Tidak ada file kode domain baru di root.
+- File root hanya untuk bootstrap, konfigurasi package/tool, dan entrypoint. Tidak ada file kode domain baru di root.
 - Tidak ada duplikat helper, konfigurasi, data, atau dokumentasi. Cari implementasi dan caller yang ada sebelum menambah file.
 - File data hasil generate mencatat sumber, cara refresh, schema minimum, dan aturan fallback di PRD terkait.
 - Jangan memindahkan file atau mengganti nama folder massal tanpa alasan fitur. Pertahankan import dan public interface, lalu perbarui semua caller dan test dalam perubahan yang sama.
@@ -189,7 +187,7 @@ Aturan folder:
 ## 10. Keamanan
 
 - `.env`, token, cookie, dan kredensial tidak boleh masuk kode, log, embed, atau test.
-- `.gitignore` mempertahankan `.env`, `node_modules/`, `lavalink-plugins/`, dan `lavalink/youtube-cookies.txt`.
+- `.gitignore` mempertahankan `.env` dan `node_modules/`.
 - Semua URL API berasal dari konstanta atau daftar putih.
 - Input user tidak disisipkan ke URL API bebas.
 - Semua request eksternal punya timeout.

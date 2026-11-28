@@ -312,9 +312,10 @@ async function postChat(url, system, entries, deps) {
  * Ekstrak pertanyaan dari command, mention bot, atau reply ke bot.
  * @param {object} message pesan Discord
  * @param {?string} botId ID bot
+ * @param {?object} [referenced] pesan yang dibalas, bisa hasil fetchReference
  * @returns {?object} pertanyaan dan konteks, atau null
  */
-function extractQuestion(message, botId) {
+function extractQuestion(message, botId, referenced = message.referencedMessage) {
   const content = String(message.content ?? '').trim();
   if (!content || message.author?.bot) return null;
   const command = `${PREFIX}ask`;
@@ -327,7 +328,6 @@ function extractQuestion(message, botId) {
     mentionPattern.lastIndex = 0;
     return { question: content.replace(mentionPattern, '').replace(/\s+/g, ' ').trim(), context: null, mention: true };
   }
-  const referenced = message.referencedMessage;
   if (botId && referenced?.author?.id === botId) {
     return {
       question: content,
@@ -336,6 +336,17 @@ function extractQuestion(message, botId) {
     };
   }
   return null;
+}
+
+/**
+ * Ambil pesan yang dibalas, termasuk saat Discord belum mengisi referencedMessage.
+ * @param {object} message pesan Discord
+ * @returns {Promise<?object>} pesan referensi atau null
+ */
+async function resolveReference(message) {
+  if (message.referencedMessage) return message.referencedMessage;
+  if (!message.reference || typeof message.fetchReference !== 'function') return null;
+  return message.fetchReference().catch(() => null);
 }
 
 /**
@@ -349,13 +360,15 @@ function safeTyping(channel) {
 }
 
 /**
- * Balas pesan dengan aman.
- * @param {object} target pesan yang dibalas
+ * Kirim balasan sebagai pesan channel biasa, tanpa quote-reply.
+ * @param {object} message pesan pemicu
  * @param {string} content isi balasan
  * @returns {Promise<void>} selesai setelah balasan dikirim
  */
-async function safeReply(target, content) {
-  await target.reply({ content, allowedMentions: { parse: [] } }).catch(() => null);
+async function sendToChannel(message, content) {
+  const channel = message.channel;
+  if (typeof channel?.send !== 'function') return;
+  await channel.send({ content, allowedMentions: { parse: [] } }).catch(() => null);
 }
 
 /**
@@ -389,30 +402,31 @@ function createAskController(deps = {}) {
    * @returns {Promise<boolean>} true bila pesan diproses sebagai obrolan Chize
    */
   async function handleMessage(message) {
-    const extracted = extractQuestion(message, botId);
+    const referenced = await resolveReference(message);
+    const extracted = extractQuestion(message, botId, referenced);
     if (!extracted) return false;
     const userId = message.author?.id;
     if (!extracted.question) {
-      await safeReply(message, extracted.mention
-        ? '❌ Aku di-tag, tapi nggak ada pertanyaannya.'
-        : `❌ Format: \`${PREFIX}ask <pertanyaan>\`.`);
+      await sendToChannel(message, extracted.mention
+        ? 'Aku di-tag, tapi nggak ada pertanyaannya.'
+        : `Format: \`${PREFIX}ask <pertanyaan>\`.`);
       return true;
     }
     if (extracted.question.length > ASK_MAX_INPUT_CHARS) {
-      await safeReply(message, `❌ Pertanyaan terlalu panjang (maks ${ASK_MAX_INPUT_CHARS} karakter).`);
+      await sendToChannel(message, `Pertanyaan terlalu panjang (maks ${ASK_MAX_INPUT_CHARS} karakter).`);
       return true;
     }
     const last = cooldowns.get(userId);
     if (last && now() - last < ASK_COOLDOWN_MS) {
-      await safeReply(message, '❌ Sabar dong, tunggu 10 detik lagi ya.');
+      await sendToChannel(message, 'Sabar dong, tunggu 10 detik lagi ya.');
       return true;
     }
     if (activeUsers.has(userId)) {
-      await safeReply(message, '❌ Masih ada pertanyaan yang diproses. Tunggu sebentar ya.');
+      await sendToChannel(message, 'Masih ada pertanyaan yang diproses. Tunggu sebentar ya.');
       return true;
     }
     if (activeBatches >= ASK_GLOBAL_QUEUE_LIMIT) {
-      await safeReply(message, '❌ Chize lagi penuh tamu, sabar sebentar ya.');
+      await sendToChannel(message, 'Chize lagi penuh tamu, sabar sebentar ya.');
       return true;
     }
 
@@ -477,7 +491,7 @@ function createAskController(deps = {}) {
       for (const entry of batch.entries) {
         const detected = detectTranslation(entry.question);
         if (detected?.missingTarget) {
-          errors.push('❌ Sebut bahasa tujuannya, misalnya `terjemahkan ke inggris`.');
+          errors.push('Sebut bahasa tujuannya, misalnya `terjemahkan ke inggris`.');
         } else if (detected) {
           translations.push(buildTranslationReply(detected));
         } else {
@@ -505,16 +519,15 @@ function createAskController(deps = {}) {
         }
       }
 
-      const mentions = batch.entries.map((entry) => `<@${entry.userId}>`).join(', ');
       const parts = [];
       if (errors.length) parts.push(errors.join('\n'));
-      if (answer) parts.push(`${mentions} — ${answer}`);
+      if (answer) parts.push(answer);
       if (translations.length) parts.push(translations.join('\n'));
       const content = parts.join('\n').slice(0, ASK_MAX_OUTPUT_CHARS)
-        || 'shtt, Chize lagi tidur, jangan berisik.';
-      await safeReply(batch.replyTarget, content);
+        || 'shtt, chize lagi tidur jangan berisik';
+      await sendToChannel(batch.replyTarget, content);
     } catch {
-      await safeReply(batch.replyTarget, 'shtt, Chize lagi tidur, jangan berisik.');
+      await sendToChannel(batch.replyTarget, 'shtt, chize lagi tidur jangan berisik');
     } finally {
       for (const entry of batch.entries) activeUsers.delete(entry.userId);
       activeBatches -= 1;

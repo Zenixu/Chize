@@ -2,7 +2,7 @@ require('dotenv').config();
 
 const { Client, GatewayIntentBits, MessageFlags } = require('discord.js');
 const { PREFIX } = require('./src/config');
-const { sendMenu, sendHelp, sendSkHelp, sendActionHelp, sendTriviaHelp, sendCharacterHelp, sendMusicHelp, sendInformation, sendUpdateInfo } = require('./src/menu');
+const { sendMenu, sendHelp, sendSkHelp, sendActionHelp, sendTriviaHelp, sendCharacterHelp, sendInformation, sendUpdateInfo } = require('./src/menu');
 const { sendKbbiDefinition } = require('./src/kbbi');
 const { createLobby, handleButton, checkWord, forceEndGame } = require('./src/games/sambungKata');
 const {
@@ -29,7 +29,6 @@ const {
   handleInteraction: handleTodInteraction,
 } = require('./src/games/truthOrDare');
 const { ACTION_NAMES, handleAction } = require('./src/actions');
-const { initMusic, handlePlay, handleMusicCommand, handleMusicInteraction } = require('./src/music');
 
 // Kode Discord untuk interaksi yang sudah kedaluwarsa atau sudah dijawab.
 const STALE_INTERACTION_CODES = new Set([10062, 40060]);
@@ -40,11 +39,9 @@ const intents = [
   GatewayIntentBits.Guilds,
   GatewayIntentBits.GuildMessages,
   GatewayIntentBits.MessageContent,
-  GatewayIntentBits.GuildVoiceStates,
 ];
 if (process.env.ENABLE_GUILD_MEMBERS === '1') intents.push(GatewayIntentBits.GuildMembers);
 const client = new Client({ intents });
-initMusic(client);
 
 let askController = null;
 
@@ -80,10 +77,6 @@ client.on('messageCreate', async (message) => {
     }
     if (content === `${PREFIX}help sk` || content === `${PREFIX}sk help`) {
       await sendSkHelp(message);
-      return;
-    }
-    if (content === `${PREFIX}help music`) {
-      await sendMusicHelp(message);
       return;
     }
     if (content === `${PREFIX}help trivia`) {
@@ -139,20 +132,6 @@ client.on('messageCreate', async (message) => {
       await sendKbbiDefinition(message, content.slice(`${PREFIX}kbbi`.length).trim());
       return;
     }
-    if (
-      content === `${PREFIX}play` || content.startsWith(`${PREFIX}play `)
-      || content === `${PREFIX}p` || content.startsWith(`${PREFIX}p `)
-    ) {
-      const command = content.startsWith(`${PREFIX}play`) ? `${PREFIX}play` : `${PREFIX}p`;
-      await handlePlay(message, content.slice(command.length).trim());
-      return;
-    }
-    const musicCommand = content.match(/^c!(join|pause|resume|skip|stop|queue|np|shuffle|volume|remove|clear|loop|autoplay|lyrics)(?:\s+(.*))?$/);
-    if (musicCommand) {
-      await handleMusicCommand(message, musicCommand[1], musicCommand[2]?.trim() ?? '');
-      return;
-    }
-
     if (await handleTriviaMessage(message)) return;
 
     await checkWord(message);
@@ -173,8 +152,6 @@ client.on('interactionCreate', async (interaction) => {
     return;
   }
 
-  const isMusicControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
-    && interaction.customId?.startsWith('music_');
   const isGameButton = interaction.isButton?.() && interaction.customId?.startsWith('sk_');
   const isTriviaControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
     && interaction.customId?.startsWith('trivia_');
@@ -183,11 +160,10 @@ client.on('interactionCreate', async (interaction) => {
   const isNumberControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
     && interaction.customId?.startsWith('ta_');
   const isTodControl = interaction.isButton?.() && interaction.customId?.startsWith('tod_');
-  if (!isMusicControl && !isGameButton && !isTriviaControl && !isCharacterControl && !isNumberControl && !isTodControl) return;
+  if (!isGameButton && !isTriviaControl && !isCharacterControl && !isNumberControl && !isTodControl) return;
 
   try {
-    if (isMusicControl) await handleMusicInteraction(interaction);
-    else if (isTriviaControl) await handleTriviaInteraction(interaction);
+    if (isTriviaControl) await handleTriviaInteraction(interaction);
     else if (isCharacterControl) await handleCharacterInteraction(interaction);
     else if (isNumberControl) await handleNumberInteraction(interaction);
     else if (isTodControl) await handleTodInteraction(interaction);

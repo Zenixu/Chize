@@ -101,8 +101,8 @@ test('persona voice menyatakan Chize bisa mendengar dan bukan mesin', () => {
 });
 
 test('persona voice tidak memaksa kata jir dan mengizinkan lecuran kasar ringan', () => {
-  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /jangan memaksa kata tertentu seperti "jir"/);
-  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /boleh kasar ringan/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /Jangan pakai perumpamaan/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /sarkas tipis/);
   assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /Dilarang kata soal tubuh/);
   assert.doesNotMatch(VOICE_DEFAULT_SYSTEM_PROMPT, /Pakai bahasa gaul Discord yang santai: "jir"/);
 });
@@ -240,6 +240,14 @@ test('join ditolak bila penulis tidak di voice', async () => {
   assert.equal(controller.sessions.size, 0);
 });
 
+test('join mode hibernasi memberi info tanpa masuk voice', async () => {
+  const controller = createVoiceController({ voice: makeVoice(), hibernating: true });
+  const message = makeMessage('c!join');
+  assert.equal(await controller.handleCommand(message), true);
+  assert.match(message.sends[0].content, /shhtt chize lagi hibernasi/);
+  assert.equal(controller.sessions.size, 0);
+});
+
 test('proses ucapan memakai postChat dengan batas token voice', async () => {
   const voice = makeVoice();
   const calls = [];
@@ -295,7 +303,7 @@ test('gate penuh memicu fallback suara tanpa memanggil LLM', async () => {
   });
   await controller.processUtterance(session, makeSpeechPcm());
   assert.equal(fetchCalls, 0);
-  assert.match(spoken.join(' '), /lagi tidur jangan berisik/);
+  assert.match(spoken.join(' '), /lagi hibernasi/);
 });
 
 test('audio sunyi dan transkrip satu kata tidak dikirim ke LLM', async () => {

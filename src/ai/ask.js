@@ -341,6 +341,7 @@ async function postChat(url, system, entries, deps) {
         model: deps.model ?? (isNous ? ASK_NOUS_MODEL : 'hermes-agent'),
         messages,
         max_tokens: deps.maxTokens ?? ASK_MAX_TOKENS,
+        temperature: 0.7,
       }),
       signal: AbortSignal.timeout(deps.timeoutMs ?? 25000),
     });

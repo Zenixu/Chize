@@ -118,6 +118,53 @@ test('postChat menolak jawaban yang membocorkan prompt', async () => {
   assert.match(answer, /tidak bisa membagikan aturan internal/);
 });
 
+test('postChat provider nous memakai chat completions dan Bearer key', async () => {
+  const calls = [];
+  const answer = await postChat(null, 'persona', [{ userId: 'u1', question: 'halo' }], {
+    provider: 'nous',
+    apiKey: 'test-key',
+    fetch: async (url, init) => {
+      calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+      return { ok: true, json: async () => ({ choices: [{ message: { content: 'Halo juga. Sip.' } }] }) };
+    },
+  });
+  assert.equal(answer, 'Halo juga. Sip.');
+  assert.equal(calls[0].url, 'https://inference-api.nousresearch.com/v1/chat/completions');
+  assert.equal(calls[0].headers.Authorization, 'Bearer test-key');
+  assert.equal(calls[0].body.model, 'upstage/solar-mini-4-5:free');
+  assert.equal(calls[0].body.max_tokens, 180);
+});
+
+test('postChat bisa memakai messages penuh dengan riwayat giliran', async () => {
+  const fetchMock = makeFetch();
+  await postChat('https://llm.example', 'persona', [{ userId: 'u1', question: 'sudahh' }], {
+    fetch: fetchMock.fetch,
+    messages: [
+      { role: 'system', content: 'persona' },
+      { role: 'user', content: 'halo' },
+      { role: 'assistant', content: 'hai, apa kabar?' },
+      { role: 'user', content: 'sudahh' },
+    ],
+  });
+  assert.equal(fetchMock.calls[0].body.messages.length, 4);
+  assert.equal(fetchMock.calls[0].body.messages[2].role, 'assistant');
+});
+
+test('postChat provider hermes memakai API Hermes tanpa key wajib', async () => {
+  const calls = [];
+  const answer = await postChat(null, 'persona', [{ userId: 'u1', question: 'halo' }], {
+    provider: 'hermes',
+    fetch: async (url, init) => {
+      calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+      return { ok: true, json: async () => ({ choices: [{ message: { content: 'Halo juga. Sip.' } }] }) };
+    },
+  });
+  assert.equal(answer, 'Halo juga. Sip.');
+  assert.equal(calls[0].url, 'https://instabox-akun3.tail438875.ts.net:8445/v1/chat/completions');
+  assert.equal(calls[0].headers.Authorization, undefined);
+  assert.equal(calls[0].body.model, 'hermes-agent');
+});
+
 test('parseLlmUrl hanya menerima HTTPS polos', () => {
   assert.equal(parseLlmUrl('https://abc.trycloudflare.com/'), 'https://abc.trycloudflare.com');
   assert.equal(parseLlmUrl('http://abc.trycloudflare.com'), null);
@@ -284,8 +331,10 @@ test('controller memakai riwayat obrolan pada request berikutnya', async () => {
   clock += 11000;
   await controller.handleMessage(makeMessage({ id: 'u1', content: 'c!ask teruss' }));
   await wait(30);
-  assert.match(fetchMock.calls[1].body.messages[0].content, /Riwayat obrolan u1/);
-  assert.match(fetchMock.calls[1].body.messages[0].content, /Aku denger, cerita dong/);
+  assert.equal(fetchMock.calls[1].body.messages[1].content, 'aku lagi sedih');
+  assert.equal(fetchMock.calls[1].body.messages[2].role, 'assistant');
+  assert.match(fetchMock.calls[1].body.messages[2].content, /Aku denger, cerita dong/);
+  assert.equal(fetchMock.calls[1].body.messages[3].content, 'teruss');
 });
 
 test('controller menggabungkan tiga user dalam satu balasan', async () => {
@@ -345,8 +394,28 @@ test('controller mengirim pesan cadangan bila DNS gagal', async () => {
   const message = makeMessage({ id: 'u1' });
   await controller.handleMessage(message);
   await wait(30);
-  assert.match(message.replies[0].content, /shtt, chize lagi tidur jangan berisik/);
+  assert.match(message.replies[0].content, /shhtt chize lagi hibernasi/);
   assert.equal(fetchMock.calls.length, 0);
+});
+
+test('controller mode hibernasi langsung memberi info tanpa memanggil LLM', async () => {
+  const fetchMock = makeFetch();
+  const memory = makeMemory();
+  const resolver = makeResolver();
+  const controller = createAskController({
+    botId: 'bot1',
+    batchWindowMs: 1,
+    hibernating: true,
+    resolver,
+    fetch: fetchMock.fetch,
+    readFile: memory.readFile,
+    writeFile: memory.writeFile,
+  });
+  const message = makeMessage({ id: 'u1', content: 'c!ask halo' });
+  assert.equal(await controller.handleMessage(message), true);
+  assert.match(message.replies[0].content, /shhtt chize lagi hibernasi/);
+  assert.equal(fetchMock.calls.length, 0);
+  assert.deepEqual(resolver.calls, []);
 });
 
 test('controller memakai override URL untuk uji lokal', async () => {
@@ -414,7 +483,7 @@ test('controller tidak retry untuk timeout', async () => {
   await wait(30);
   assert.equal(attempt, 1);
   assert.deepEqual(resolver.calls, [false]);
-  assert.match(message.replies[0].content, /shtt, chize lagi tidur jangan berisik/);
+  assert.match(message.replies[0].content, /shhtt chize lagi hibernasi/);
 });
 
 test('controller kirim tautan terjemahan tanpa memanggil LLM', async () => {

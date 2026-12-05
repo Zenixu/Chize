@@ -55,6 +55,7 @@ Perintah obrolan AI untuk Chize. Jawabannya pendek, personality-driven, dan seng
 ```
 
 - `think: false` di `/v1/chat/completions` belum tentu dihormati, jadi v1 memakai `/api/chat`.
+- Provider alternatif via `ASK_PROVIDER`: `hermes` memakai API Hermes Agent OpenAI-compatible (`POST <ASK_HERMES_BASE_URL>/chat/completions`, model `hermes-agent`, Bearer opsional dari `ASK_HERMES_API_KEY`) sehingga `c!ask` bisa memakai model free Nous Portal lewat login OAuth Hermes tanpa API key berbayar; `nous` memakai API Nous langsung (`NOUS_API_KEY`, model `ASK_NOUS_MODEL`). Provider non-Ollama tidak memakai resolver TXT dan retry satu kali ke endpoint yang sama untuk network error/5xx. Jawaban diambil dari `choices[0].message.content`.
 - Jawaban diambil dari `message.content`, di-trim. Kosong dianggap gagal.
 - Bila `done_reason = length` atau kalimat terakhir tidak diakhiri `.`, `!`, `?`, atau `…`, buang kalimat yang menggantung sebelum dikirim.
 - Timeout request eksplisit, default **25 detik**, bisa dioverride `ASK_TIMEOUT_MS`.

@@ -2,6 +2,7 @@ const voiceLibrary = require('@discordjs/voice');
 const { opus } = require('prism-media');
 const {
   PREFIX,
+  ASK_PROVIDER,
   VOICE_MAX_TOKENS,
   VOICE_VAD_SILENCE_MS,
   VOICE_MAX_UTTERANCE_MS,
@@ -9,6 +10,7 @@ const {
   VOICE_EMPTY_TIMEOUT_MS,
   VOICE_GATE_WAIT_MS,
   VOICE_INPUT_RATE,
+  CHIZE_HIBERNATION_TEXT,
   VOICE_FALLBACK_TEXT,
   VOICE_DEFAULT_SYSTEM_PROMPT,
 } = require('../config');
@@ -80,6 +82,7 @@ function createVoiceController(deps = {}) {
   const transcribe = deps.transcribe ?? transcribePcm;
   const synthesize = deps.synthesize ?? synthesizeAudio;
   const timeoutMs = deps.timeoutMs ?? 25000;
+  const hibernating = deps.hibernating ?? false;
   const metrics = deps.metrics ?? ((entry) => {
     if (process.env.VOICE_METRICS === '1') console.log('[voice-metric]', JSON.stringify(entry));
   });
@@ -226,8 +229,10 @@ function createVoiceController(deps = {}) {
       };
 
       stageStart = now();
-      let url = await resolver();
-      if (!url) throw new Error('URL LLM tidak tersedia');
+      const provider = deps.provider ?? ASK_PROVIDER;
+      const directProvider = provider === 'nous' || provider === 'hermes';
+      let url = directProvider ? null : await resolver();
+      if (!directProvider && !url) throw new Error('URL LLM tidak tersedia');
       acquired = gate.tryAcquire();
       if (!acquired) {
         await waitFn(VOICE_GATE_WAIT_MS);
@@ -243,9 +248,13 @@ function createVoiceController(deps = {}) {
         answer = await postChat(url, system, entries, requestDeps);
       } catch (error) {
         if (!isRetryableError(error)) throw error;
-        const fresh = await resolver({ force: true });
-        if (!fresh || fresh === url) throw error;
-        answer = await postChat(fresh, system, entries, requestDeps);
+        if (directProvider) {
+          answer = await postChat(url, system, entries, requestDeps);
+        } else {
+          const fresh = await resolver({ force: true });
+          if (!fresh || fresh === url) throw error;
+          answer = await postChat(fresh, system, entries, requestDeps);
+        }
       }
       timings.llmMs = now() - stageStart;
       if (session.context.at(-1)?.text === answer) answer = DUPLICATE_TEXT;
@@ -335,6 +344,10 @@ function createVoiceController(deps = {}) {
    * @returns {Promise<void>} selesai setelah join
    */
   async function join(message) {
+    if (hibernating) {
+      await sendText(message, CHIZE_HIBERNATION_TEXT);
+      return;
+    }
     const guildId = message.guild?.id;
     const channel = message.member?.voice?.channel;
     if (!guildId || !channel?.id) {

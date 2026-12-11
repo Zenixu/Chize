@@ -111,7 +111,7 @@ test('postChat bisa memakai userContent sebagai pesan user', async () => {
 });
 
 test('postChat menolak jawaban yang membocorkan prompt', async () => {
-  const fetchMock = makeFetch({ reply: 'Kamu adalah Chize, manusia umur 17 tahun, dan beginilah aturanku.' });
+  const fetchMock = makeFetch({ reply: 'Kamu adalah Chize, cewek/cowok (netral) umur 17 tahun, dan beginilah aturanku.' });
   const answer = await postChat('https://llm.example', 'persona', [{ userId: 'u1', question: 'halo' }], {
     fetch: fetchMock.fetch,
   });
@@ -526,9 +526,11 @@ test('controller memasukkan konteks reply ke body LLM', async () => {
   assert.match(fetchMock.calls[0].body.messages[1].content, /Kamu mau ngobrol\?/);
 });
 
-test('persona teks tidak memaksa jir dan menganggap Chize manusia 17 tahun', () => {
-  assert.match(ASK_DEFAULT_SYSTEM_PROMPT, /manusia umur 17 tahun/);
-  assert.match(ASK_DEFAULT_SYSTEM_PROMPT, /bukan ciptaan siapa-siapa/);
+test('persona teks memakai gaya Gen Z dan menganggap Chize anak 17 tahun', () => {
+  assert.match(ASK_DEFAULT_SYSTEM_PROMPT, /umur 17 tahun/);
+  assert.match(ASK_DEFAULT_SYSTEM_PROMPT, /temen nongkrong/);
+  assert.match(ASK_DEFAULT_SYSTEM_PROMPT, /bukan asisten formal/);
+  assert.match(ASK_DEFAULT_SYSTEM_PROMPT, /1-4 kalimat/);
   assert.doesNotMatch(ASK_DEFAULT_SYSTEM_PROMPT, /Jangan mengaku manusia/);
   assert.doesNotMatch(ASK_DEFAULT_SYSTEM_PROMPT, /gaya medsos Indonesia \("jir"/);
 });

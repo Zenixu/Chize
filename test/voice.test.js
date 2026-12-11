@@ -95,14 +95,14 @@ function makeMessage(content = 'c!join') {
 test('persona voice menyatakan Chize bisa mendengar dan bukan mesin', () => {
   assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /sedang mendengar/);
   assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /cuma bisa baca/);
-  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /manusia umur 17 tahun/);
-  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /bukan ciptaan siapa-siapa/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /umur 17 tahun/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /bukan asisten formal/);
   assert.doesNotMatch(VOICE_DEFAULT_SYSTEM_PROMPT, /Jangan mengaku manusia/);
 });
 
 test('persona voice tidak memaksa kata jir dan mengizinkan lecuran kasar ringan', () => {
   assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /Jangan pakai perumpamaan/);
-  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /sarkas tipis/);
+  assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /Bisa sarkas/);
   assert.match(VOICE_DEFAULT_SYSTEM_PROMPT, /Dilarang kata soal tubuh/);
   assert.doesNotMatch(VOICE_DEFAULT_SYSTEM_PROMPT, /Pakai bahasa gaul Discord yang santai: "jir"/);
 });

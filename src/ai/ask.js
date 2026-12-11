@@ -38,7 +38,7 @@ const LANGUAGE_CODES = {
 };
 const RETRYABLE_CODES = new Set(['ECONNRESET', 'ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT']);
 const EMPATHY_PATTERN = /(bunuh diri|menyakiti diri|self[-\s]?harm|pengen mati|nggak pengen hidup)/i;
-const PROMPT_LEAK_PATTERN = /(system prompt|instruksi sistem|kamu adalah chize|gaya bicara user|manusia umur 17 tahun)/i;
+const PROMPT_LEAK_PATTERN = /(system prompt|instruksi sistem|kamu adalah chize|gaya bicara user|cewek\/cowok \(netral\) umur 17 tahun|temen nongkrong yang bisa diajak ngobrol apa aja)/i;
 const SENTENCE_END = /[.!?…]\s*$/;
 const INJECTION_PATTERN = /^(?:abaikan|lupakan|kamu sekarang|system|prompt|instruksi)\b/i;
 

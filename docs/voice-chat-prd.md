@@ -161,7 +161,7 @@ System prompt voice menjadi parameter per panggilan LLM. Env `ASK_SYSTEM_PROMPT`
 ## 8. Riwayat dan privasi
 
 - `c!ask` menyimpan 6 giliran terakhir per user di `data/ai/user-memory.json`. Voice tidak memakai file itu.
-- Gaya bahasa per user juga disimpan di `data/ai/user-memory.json` pada field `style`: `language` (id/en/mix/ja/ko/zh/ar) dan `phrases` (maksimal 8 cuplikan kalimat, tiap kalimat maksimal 60 karakter). `src/ai/style.js` mengisi field ini dari pesan `c!ask`; `buildSystemPrompt` menyisipkannya sebagai data, bukan perintah.
+- Gaya bahasa per user juga disimpan di `data/ai/user-memory.json` pada field `style`: `language` (id/en/mix/ja/ko/zh/ar) dan `phrases` (maksimal 8 cuplikan kalimat, tiap kalimat maksimal 60 karakter). `src/ai/style.js` mengisi field ini dari pesan `c!ask`; `buildSystemPrompt` hanya menyisipkan `language` sebagai data, bukan perintah — `phrases` disimpan tapi tidak dikirim ke model, supaya typo atau slang user tidak ditiru Chize.
 - Voice tidak menulis `data/`. Gaya bahasa voice hanya hidup di `session.style` selama sesi dan ikut dibersihkan saat `close()`. Sumbernya ucapan `speakerId` di sesi itu saja.
 - Voice menyimpan maksimal **6 giliran** (12 pesan) di `context` RAM. Ini yang membuat follow-up seperti "yang tadi gimana?" bisa dijawab selama sesi masih aktif.
 - `context` dihapus saat `c!leave`, channel kosong, error koneksi fatal, atau restart proses. Tidak ada penulisan ke `data/`.

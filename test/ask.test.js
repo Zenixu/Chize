@@ -542,6 +542,8 @@ test('style mendeteksi bahasa dan mengambil cuplikan kalimat user', () => {
   const style = { language: '', phrases: [] };
   assert.equal(applyStyle(style, 'aku bosen ze lau ngomong apa', () => 1000), true);
   assert.match(styleLine(style), /Gaya bicara user/);
+  assert.match(styleLine(style), /bahasa dominan id/);
+  assert.doesNotMatch(styleLine(style), /bosen ze/);
   assert.equal(applyStyle(style, 'aku bosen ze lau ngomong apa', () => 1001), false);
 });
 
@@ -561,7 +563,7 @@ test('controller menyimpan gaya user dan memakainya di prompt', async () => {
   await wait(30);
   const system = fetchMock.calls[0].body.messages[0].content;
   assert.match(system, /Gaya bicara user/);
-  assert.match(system, /bosen ze/);
+  assert.doesNotMatch(system, /bosen ze/);
   assert.ok(memory.get().users.u1.style.phrases.length);
 });
 

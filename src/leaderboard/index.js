@@ -8,7 +8,7 @@
 const { EmbedBuilder } = require('discord.js');
 const { PREFIX } = require('../config');
 const { createFirestoreStore } = require('./firestoreStore');
-const { GAME_KEYS, GAME_LABELS, parseTopArg, formatRewardAnnouncement } = require('./rewards');
+const { GAME_LABELS, parseTopArg, formatRewardAnnouncement } = require('./rewards');
 const { summarizeProfile } = require('./profile');
 
 let store;
@@ -164,8 +164,6 @@ async function handleProfileCommand(message, rawArg, injectedStore = undefined) 
     }
     if (!profile.exists || totals.played === 0) {
       descriptionParts.push('belum pernah main game kompetitif di server ini, yuk mulai biar profilnya keisi');
-    } else if (profile.favoriteLabel) {
-      descriptionParts.push(`⭐ Game favorit: **${profile.favoriteLabel}**`);
     }
 
     const embed = new EmbedBuilder()
@@ -178,28 +176,14 @@ async function handleProfileCommand(message, rawArg, injectedStore = undefined) 
           value: `${level.progressBar} ${Math.round(level.progress * 100)}%\n`
             + `${level.xpTotal} / ${level.nextLevelXp} XP • kurang ${level.xpToNextLevel} XP lagi`,
         },
-        { name: 'Total XP', value: `**${profile.xpTotal} XP**`, inline: true },
         { name: 'Coin', value: `🪙 **${profile.coin}**`, inline: true },
         {
-          name: 'Peringkat server',
+          name: 'Peringkat',
           value: profile.rank ? `**#${profile.rank}**` : 'belum berperingkat',
           inline: true,
         },
         { name: 'Total main', value: `**${totals.played}**`, inline: true },
-        { name: 'Total menang', value: `**${totals.won}**`, inline: true },
-        { name: 'Win rate', value: `**${totals.winRate}%**`, inline: true },
-        ...GAME_KEYS.map((game) => {
-          const stats = profile.games[game];
-          return {
-            name: stats.label,
-            value: stats.played === 0
-              ? 'main 0 • menang 0 • win rate — • 0 XP • skor terbaik —'
-              : `main ${stats.played} • menang ${stats.won} • win rate ${stats.winRate}%`
-                + ` • ${stats.xpEarned} XP • skor terbaik ${stats.bestScore}`,
-          };
-        }),
-      )
-      .setFooter({ text: `Statistik game di server ini • XP & coin dari main minigame, hadiah tampil di akhir game • ${PREFIX}top buat papan skor` });
+      );
     const avatarUrl = target.displayAvatarURL?.();
     if (avatarUrl) embed.setThumbnail(avatarUrl);
     await message.reply({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);

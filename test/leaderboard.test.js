@@ -405,7 +405,7 @@ function fakeProfileMessage({ author, mentioned = null } = {}) {
   };
 }
 
-test('c!profile menampilkan level, XP, coin, peringkat, dan rincian game', async () => {
+test('c!profile menampilkan profil ringkas tanpa menang/win rate/rincian game', async () => {
   const store = createFakeStore();
   await awardGameRewards({
     guildId: GUILD,
@@ -430,17 +430,21 @@ test('c!profile menampilkan level, XP, coin, peringkat, dan rincian game', async
   assert.match(embed.data.title, /Zennn/);
   assert.equal(embed.data.thumbnail.url, 'https://cdn.example/avatar.png');
   const fields = Object.fromEntries(embed.data.fields.map((f) => [f.name, f.value]));
-  assert.match(fields['Level 1'], /50 \/ 100 XP/);
-  assert.equal(fields['Total XP'], '**50 XP**');
+  assert.match(fields['Level 1'], /50 \/ 100 XP • kurang 50 XP lagi/);
   assert.match(fields.Coin, /30/);
   // B punya XP lebih banyak (8 + 48), jadi A peringkat 2.
-  assert.equal(fields['Peringkat server'], '**#2**');
+  assert.equal(fields.Peringkat, '**#2**');
   assert.equal(fields['Total main'], '**2**');
-  assert.equal(fields['Total menang'], '**1**');
-  assert.equal(fields['Win rate'], '**50%**');
-  assert.match(fields['Sambung Kata'], /main 1 • menang 1 • win rate 100% • 50 XP • skor terbaik 150/);
-  assert.match(fields.Trivia, /main 0 • menang 0 • win rate — • 0 XP • skor terbaik —/);
-  assert.match(embed.data.description, /Game favorit: \*\*Sambung Kata\*\*/);
+  assert.equal(embed.data.description, undefined);
+  // Tampilan simple: hanya level + coin/peringkat/total main, tanpa
+  // game favorit, menang, win rate, rincian per game, dan footer.
+  assert.deepEqual(
+    embed.data.fields.map((f) => f.name),
+    ['Level 1', 'Coin', 'Peringkat', 'Total main'],
+  );
+  const rendered = JSON.stringify(embed.data);
+  assert.doesNotMatch(rendered, /favorit|menang|win rate|skor terbaik/i);
+  assert.equal(embed.data.footer, undefined);
 });
 
 test('c!profile @user menampilkan profil yang di-mention', async () => {
@@ -456,8 +460,11 @@ test('c!profile @user menampilkan profil yang di-mention', async () => {
   // Belum punya data: profil kosong yang ramah.
   assert.match(embed.data.description, /belum pernah main/);
   const fields = Object.fromEntries(embed.data.fields.map((f) => [f.name, f.value]));
-  assert.equal(fields['Peringkat server'], 'belum berperingkat');
-  assert.equal(fields['Total XP'], '**0 XP**');
+  assert.match(fields['Level 1'], /0 \/ 100 XP/);
+  assert.match(fields.Coin, /0/);
+  assert.equal(fields.Peringkat, 'belum berperingkat');
+  assert.equal(fields['Total main'], '**0**');
+  assert.doesNotMatch(JSON.stringify(embed.data), /menang|win rate/i);
 });
 
 test('c!profile menolak bot dan argumen tidak dikenal', async () => {

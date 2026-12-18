@@ -19,7 +19,8 @@ const {
 } = require('../config');
 const { getLastSyllable, getLastEnglishSyllable, isValidWord } = require('./syllables');
 const { createSessionId, sambungKataRewards } = require('../leaderboard/rewards');
-const { awardGameRewards } = require('../leaderboard');
+const { awardGameRewards, formatRewardAnnouncement } = require('../leaderboard');
+const { rewardInfoText } = require('../leaderboard/rewards');
 const games = new Map();
 
 // Lawan bot memakai ID pseudo; ID Discord asli selalu berupa angka.
@@ -306,7 +307,7 @@ function createLobbyEmbed(game) {
   return new EmbedBuilder()
     .setColor(0x00ff99)
     .setTitle('🎮 Sambung Kata — Lobby')
-    .setDescription('Klik **Join** untuk ikut, **Tambah Chize** untuk lawan bot, ganti bahasa lewat tombol **Bahasa**, lalu **Start 🚀** oleh host.')
+    .setDescription('Klik **Join** untuk ikut, **Tambah Chize** untuk lawan bot, ganti bahasa lewat tombol **Bahasa**, lalu **Start 🚀** oleh host.\n' + rewardInfoText('sk'))
     .addFields(
       { name: '👥 Pemain', value: `${players} (${game.players.length})` },
       { name: '🌐 Bahasa', value: LANGUAGES[language], inline: true },
@@ -554,8 +555,9 @@ async function endGameWithWinner(game, winnerId, channel, reason, options = {}) 
   // Hadiah papan skor hanya untuk penyelesaian normal. Keluar di tengah
   // game (exitGame) mengakhiri sesi tanpa hadiah supaya tidak bisa farming.
   // Kegagalan Firestore ditelan awardGameRewards, akhir game tetap jalan.
+  let rewardText = '';
   if (options.awardRewards !== false && game.sessionId) {
-    await awardGameRewards({
+    const result = await awardGameRewards({
       guildId: game.guildId,
       sessionId: game.sessionId,
       game: 'sk',
@@ -567,6 +569,7 @@ async function endGameWithWinner(game, winnerId, channel, reason, options = {}) 
         completed: true,
       }),
     });
+    rewardText = formatRewardAnnouncement(result?.awarded);
   }
 
   await channel.send({
@@ -574,8 +577,10 @@ async function endGameWithWinner(game, winnerId, channel, reason, options = {}) 
       new EmbedBuilder()
         .setColor(0xffd700)
         .setTitle('🎉 Permainan Usai!')
-        .setDescription(`${reason}\n\n🏆 Pemenang: ${displayPlayer(winnerId)}\n\n📊 Papan Skor Akhir:\n${scoreboard}`),
+        .setDescription(`${reason}\n\n🏆 Pemenang: ${displayPlayer(winnerId)}\n\n📊 Papan Skor Akhir:\n${scoreboard}`
+          + (rewardText ? `\n\n${rewardText}` : '')),
     ],
+    allowedMentions: { parse: [] },
   });
   games.delete(game.guildId);
 }

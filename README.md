@@ -49,7 +49,7 @@ hanya di RAM sesi dan tidak pernah menulis file.
 - `c!help trivia` — detail trivia.
 - `c!help ask` — detail obrolan Chize.
 - `c!gen <prompt>` — buat gambar dari prompt (butuh `GEN_IMAGE_URL` dan `GEN_IMAGE_TOKEN`).
-- `c!top` — papan skor XP total per server; `c!top sk|trivia|tk|ta` untuk per game. Menang game memberi XP permanen dan coin (butuh kredensial Firebase di `.env`, lihat `.env.example`).
+- `c!top` — papan skor XP total per server; `c!top sk|trivia|tk|ta` untuk per game.
 - `c!profile` / `c!profile @user` — profil pemain: level, XP, coin, peringkat server, dan statistik menang/main per game.
 - `c!join` — masuk voice channel dan aktifkan ngobrol suara.
 - `c!leave` — keluar voice channel.
@@ -67,6 +67,26 @@ hanya di RAM sesi dan tidak pernah menulis file.
 - `c!sk stop` — hentikan game (host; lobby basi ≥2 menit boleh dihentikan siapa pun, game berjalan tetap host saja).
 
 Tombol lobby: Join, Leave, Tambah Chize, Bahasa, Start. Tombol game: Roll (maks 3, hanya mengganti kata, waktu tidak di-reset), Exit.
+
+## Hadiah XP dan coin
+
+Main minigame kompetitif memberi **XP permanen** (dasar peringkat `c!top` dan level di
+`c!profile`) dan **coin** (buat shop nanti). Lobby tiap game menampilkan ringkasan
+hadiahnya sebelum main, dan di akhir game yang selesai normal Chize mengumumkan hadiah
+yang benar-benar didapat tiap pemain beserta total XP/coin terbarunya, termasuk penanda
+bila naik level. Game yang dibatalkan, dihentikan paksa, atau katalognya habis di tengah
+sesi tidak memberi hadiah dan tidak ada pengumuman hadiah.
+
+| Game | Hadiah |
+| --- | --- |
+| Sambung kata | Pemenang +50 XP & +30 coin (lawan bot separuh: +25 XP & +15 coin); peserta lain XP dari poin akhir ÷10 |
+| Trivia | Jawaban benar +3–10 XP tergantung kecepatan; juara sesi bonus +20 XP & +20 coin |
+| Tebak karakter | +10 XP per jawaban benar; juara sesi bonus +20 XP & +20 coin |
+| Tebak angka | Pemenang +30–50 XP & +20–30 coin; makin sedikit tebakan makin besar |
+
+Butuh kredensial Firebase di `.env` (`FIREBASE_SERVICE_ACCOUNT_JSON` atau
+`FIREBASE_SERVICE_ACCOUNT_PATH`, lihat `.env.example`); tanpa itu papan skor nonaktif
+dengan anggun dan game tetap jalan normal.
 
 Aturan: kata harus diawali suku kata terakhir kata sebelumnya dan ada di kamus sesuai bahasa:
 - Indonesia: `data/words.json`, 71.011 kata berhuruf a–z dari daftar lema KBBI, tanpa kata hasil konkatenasi.

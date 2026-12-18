@@ -9,7 +9,8 @@ const {
 } = require('discord.js');
 const { LOBBY_STALE_MS, PREFIX } = require('../config');
 const { createSessionId, tebakAngkaRewards } = require('../leaderboard/rewards');
-const { awardGameRewards } = require('../leaderboard');
+const { awardGameRewards, formatRewardAnnouncement } = require('../leaderboard');
+const { rewardInfoText } = require('../leaderboard/rewards');
 
 const games = new Map();
 const MIN_ANGKA = 1;
@@ -42,7 +43,7 @@ async function replyAndDelete(message, content) {
 function buildLobbyPayload(game) {
   const embed = new EmbedBuilder().setColor(0x00ff99)
     .setTitle('🎯 Tebak Angka — Lobby')
-    .setDescription('Klik **Join** untuk ikut (maksimal 2 pemain). Host pilih mode lalu **Mulai**. Tebak angka di chat bergiliran.')
+    .setDescription('Klik **Join** untuk ikut (maksimal 2 pemain). Host pilih mode lalu **Mulai**. Tebak angka di chat bergiliran.\n' + rewardInfoText('ta'))
     .addFields(
       { name: '👥 Pemain', value: `${game.players.map((id) => `<@${id}>`).join(', ')} (${game.players.length}/${MAX_PLAYERS})` },
       { name: '🎚️ Mode', value: `${game.mode} — ${MIN_ANGKA} sampai ${MODES[game.mode]}`, inline: true },
@@ -254,10 +255,12 @@ async function handleMessage(message) {
     game.ended = true;
     games.delete(game.guildId);
     const winner = message.author.id;
-    await replaceGameMessage(game, `🎉 <@${winner}> menebak **${guess}** dengan benar dalam ${game.guesses} tebakan.`);
-    // Stop paksa dan batal lobby tidak sampai ke sini, jadi tidak berhadiah.
+    // Hadiah ditulis dulu, baru diumumkan di pesan pemenang dengan angka
+    // yang benar-benar tertulis. Stop paksa dan batal lobby tidak sampai
+    // ke sini, jadi tidak berhadiah dan tidak ada pengumuman.
+    let rewardText = '';
     if (game.sessionId) {
-      await awardGameRewards({
+      const result = await awardGameRewards({
         guildId: game.guildId,
         sessionId: game.sessionId,
         game: 'ta',
@@ -268,7 +271,11 @@ async function handleMessage(message) {
           completed: true,
         }),
       });
+      rewardText = formatRewardAnnouncement(result?.awarded);
     }
+    await replaceGameMessage(game,
+      `🎉 <@${winner}> menebak **${guess}** dengan benar dalam ${game.guesses} tebakan.`
+      + (rewardText ? `\n\n${rewardText}` : ''));
     return true;
   }
 

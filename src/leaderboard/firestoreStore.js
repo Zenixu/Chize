@@ -20,6 +20,7 @@
 
 const fs = require('node:fs');
 const { GAME_KEYS } = require('./rewards');
+const { levelForXp } = require('./profile');
 
 const DISCORD_ID_PATTERN = /^\d{5,25}$/;
 const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
@@ -90,7 +91,10 @@ function createFirestoreStore(options = {}) {
    * Beri hadiah satu sesi ke semua peserta dalam satu transaction.
    * Entri yang dokumen gameResults-nya sudah ada dilewati (idempoten).
    * @param {object} input guildId, sessionId, game, entries
-   * @returns {Promise<{awarded: string[], skipped: string[]}>} hasil per user
+   * @returns {Promise<{awarded: Array<object>, skipped: string[]}>} hadiah
+   *   yang benar-benar tertulis per user: {userId, xp, coin, xpTotal,
+   *   coinTotal, levelBefore, levelAfter, leveledUp}; skipped berisi
+   *   userId yang sesinya sudah pernah dicatat (idempoten)
    */
   async function awardRewards(input) {
     validateAwardInput(input);
@@ -134,8 +138,10 @@ function createFirestoreStore(options = {}) {
         const player = item.playerSnap.exists ? item.playerSnap.data() : null;
         const stats = item.statsSnap.exists ? item.statsSnap.data() : null;
         // Invariant: XP dan coin tidak pernah negatif.
-        const xpTotal = Math.max(0, (player?.xpTotal ?? 0) + entry.xp);
-        const coin = Math.max(0, (player?.coin ?? 0) + entry.coin);
+        const xpBefore = Math.max(0, Math.floor(Number(player?.xpTotal) || 0));
+        const coinBefore = Math.max(0, Math.floor(Number(player?.coin) || 0));
+        const xpTotal = xpBefore + entry.xp;
+        const coin = coinBefore + entry.coin;
         const xpEarned = Math.max(0, (stats?.xpEarned ?? 0) + entry.xp);
 
         tx.set(item.resultRef, {
@@ -170,7 +176,18 @@ function createFirestoreStore(options = {}) {
           xpEarned,
           updatedAt: now,
         }, { merge: true });
-        awarded.push(entry.userId);
+        const levelBefore = levelForXp(xpBefore).level;
+        const levelAfter = levelForXp(xpTotal).level;
+        awarded.push({
+          userId: entry.userId,
+          xp: entry.xp,
+          coin: entry.coin,
+          xpTotal,
+          coinTotal: coin,
+          levelBefore,
+          levelAfter,
+          leveledUp: levelAfter > levelBefore,
+        });
       }
       return { awarded, skipped };
     });

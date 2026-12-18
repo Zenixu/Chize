@@ -8,7 +8,7 @@
 const { EmbedBuilder } = require('discord.js');
 const { PREFIX } = require('../config');
 const { createFirestoreStore } = require('./firestoreStore');
-const { GAME_KEYS, GAME_LABELS, parseTopArg } = require('./rewards');
+const { GAME_KEYS, GAME_LABELS, parseTopArg, formatRewardAnnouncement } = require('./rewards');
 const { summarizeProfile } = require('./profile');
 
 let store;
@@ -32,7 +32,9 @@ function getStore() {
  * Firestore gagal hanya dicatat ringkas, tidak melempar error.
  * @param {object} input guildId, sessionId, game, entries dari rewards.js
  * @param {object} [injectedStore] store pengganti untuk test
- * @returns {Promise<object|null>} hasil award atau null bila nonaktif/gagal
+ * @returns {Promise<object|null>} {awarded, skipped} dari store, atau
+ *   null bila nonaktif/gagal; awarded berisi hadiah yang benar-benar
+ *   tertulis (xp, coin, total terbaru, naik level) untuk diumumkan
  */
 async function awardGameRewards(input, injectedStore = undefined) {
   const activeStore = injectedStore === undefined ? getStore() : injectedStore;
@@ -77,15 +79,15 @@ async function handleTopCommand(message, rawArg, injectedStore = undefined) {
         const coin = row.coin === null ? '' : ` • 🪙 ${row.coin}`;
         return `${index + 1}. <@${row.userId}> — **${row.xp} XP**${coin}`;
       }).join('\n')
-      : 'belum ada yang tercatat, main dulu gih biar namamu nongol di sini';
+      : 'belum ada yang tercatat, main minigame dulu gih, menang dapat XP & coin dan hadiahnya tampil di akhir game';
     const embed = new EmbedBuilder()
       .setColor(0xffd700)
       .setTitle(title)
       .setDescription(description)
       .setFooter({
         text: parsed.game
-          ? `XP khusus ${GAME_LABELS[parsed.game]} di server ini`
-          : `XP total semua game di server ini • ${PREFIX}top sk|trivia|tk|ta buat per game`,
+          ? `XP khusus ${GAME_LABELS[parsed.game]} di server ini • XP & coin dari main minigame, hadiahnya tampil di akhir game`
+          : `XP total semua game di server ini • ${PREFIX}top sk|trivia|tk|ta buat per game • XP & coin dari main minigame`,
       });
     await message.reply({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);
   } catch (error) {
@@ -197,7 +199,7 @@ async function handleProfileCommand(message, rawArg, injectedStore = undefined) 
           };
         }),
       )
-      .setFooter({ text: `Statistik game di server ini • ${PREFIX}top buat papan skor` });
+      .setFooter({ text: `Statistik game di server ini • XP & coin dari main minigame, hadiah tampil di akhir game • ${PREFIX}top buat papan skor` });
     const avatarUrl = target.displayAvatarURL?.();
     if (avatarUrl) embed.setThumbnail(avatarUrl);
     await message.reply({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);
@@ -208,4 +210,6 @@ async function handleProfileCommand(message, rawArg, injectedStore = undefined) 
   return true;
 }
 
-module.exports = { awardGameRewards, handleTopCommand, handleProfileCommand };
+module.exports = {
+  awardGameRewards, handleTopCommand, handleProfileCommand, formatRewardAnnouncement,
+};

@@ -7,9 +7,14 @@ const {
   tebakAngkaRewards,
   parseTopArg,
   createSessionId,
+  rewardInfoText,
+  formatRewardAnnouncement,
 } = require('../src/leaderboard/rewards');
 const { createFirestoreStore, validateAwardInput } = require('../src/leaderboard/firestoreStore');
-const { awardGameRewards, handleTopCommand, handleProfileCommand } = require('../src/leaderboard');
+const {
+  awardGameRewards, handleTopCommand, handleProfileCommand,
+  formatRewardAnnouncement: formatFromIndex,
+} = require('../src/leaderboard');
 const {
   levelForXp, winRate, favoriteGame, normalizeGameStats, summarizeProfile,
 } = require('../src/leaderboard/profile');
@@ -39,6 +44,7 @@ function createFakeStore() {
         }
         results.add(key);
         const player = players.get(entry.userId) ?? { xpTotal: 0, coin: 0 };
+        const xpBefore = player.xpTotal;
         player.xpTotal += entry.xp;
         player.coin = Math.max(0, player.coin + entry.coin);
         players.set(entry.userId, player);
@@ -50,7 +56,18 @@ function createFakeStore() {
         stat.xpEarned += entry.xp;
         stat.bestScore = Math.max(stat.bestScore, entry.score);
         stats.set(gk, stat);
-        awarded.push(entry.userId);
+        const levelBefore = levelForXp(xpBefore).level;
+        const levelAfter = levelForXp(player.xpTotal).level;
+        awarded.push({
+          userId: entry.userId,
+          xp: entry.xp,
+          coin: entry.coin,
+          xpTotal: player.xpTotal,
+          coinTotal: player.coin,
+          levelBefore,
+          levelAfter,
+          leveledUp: levelAfter > levelBefore,
+        });
       }
       return { awarded, skipped };
     },
@@ -221,8 +238,17 @@ test('idempotensi: sesi yang sama tidak memberi hadiah dua kali', async () => {
   };
   const first = await awardGameRewards(input, store);
   const second = await awardGameRewards(input, store);
-  assert.deepEqual(first.awarded.sort(), [A, B].sort());
+  assert.deepEqual(first.awarded.map((row) => row.userId).sort(), [A, B].sort());
+  assert.deepEqual(
+    first.awarded.find((row) => row.userId === A),
+    {
+      userId: A, xp: 50, coin: 30, xpTotal: 50, coinTotal: 30,
+      levelBefore: 1, levelAfter: 1, leveledUp: false,
+    },
+  );
+  // Kedua kali idempoten: tidak ada hadiah baru, jadi tidak ada pengumuman.
   assert.deepEqual(second.awarded, []);
+  assert.equal(formatRewardAnnouncement(second.awarded), '');
   assert.deepEqual(second.skipped.sort(), [A, B].sort());
   assert.equal(store.players.get(A).xpTotal, 50);
   assert.equal(store.players.get(A).coin, 30);
@@ -495,4 +521,85 @@ test('getProfile Firestore: dokumen, statistik, peringkat count, gelar/badge', a
   assert.equal(profile.games.ship, undefined);
 
   await assert.rejects(() => store.getProfile({ guildId: GUILD, userId: 'bukan-angka' }));
+});
+
+
+test('pengumuman hadiah: format, total terbaru, naik level, urutan XP', () => {
+  const text = formatRewardAnnouncement([
+    {
+      userId: B, xp: 8, coin: 0, xpTotal: 8, coinTotal: 0,
+      levelBefore: 1, levelAfter: 1, leveledUp: false,
+    },
+    {
+      userId: A, xp: 50, coin: 30, xpTotal: 320, coinTotal: 85,
+      levelBefore: 2, levelAfter: 3, leveledUp: true,
+    },
+    // 0 XP 0 coin tidak ditampilkan.
+    {
+      userId: '333333333333333333', xp: 0, coin: 0, xpTotal: 0, coinTotal: 0,
+      levelBefore: 1, levelAfter: 1, leveledUp: false,
+    },
+  ]);
+  assert.equal(text, [
+    '🎁 Hadiah game ini:',
+    `<@${A}> +50 XP • +30 coin (total 320 XP • 🪙 85) 🎉 naik ke level 3!`,
+    `<@${B}> +8 XP (total 8 XP • 🪙 0)`,
+  ].join('\n'));
+  // Formatter yang sama diekspor dari index layanan.
+  assert.equal(formatFromIndex, formatRewardAnnouncement);
+});
+
+test('pengumuman hadiah kosong bila tidak ada yang dapat apa-apa', () => {
+  assert.equal(formatRewardAnnouncement(null), '');
+  assert.equal(formatRewardAnnouncement(undefined), '');
+  assert.equal(formatRewardAnnouncement([]), '');
+  assert.equal(formatRewardAnnouncement([
+    { userId: A, xp: 0, coin: 0, xpTotal: 10, coinTotal: 5 },
+  ]), '');
+  // Tanpa total terbaru, pengumuman tetap tampil tanpa kurung total.
+  assert.equal(
+    formatRewardAnnouncement([{ userId: A, xp: 10, coin: 0 }]),
+    `🎁 Hadiah game ini:\n<@${A}> +10 XP`,
+  );
+});
+
+test('award mengembalikan total dan naik level; nonaktif/gagal kosong', async () => {
+  const store = createFakeStore();
+  store.players.set(A, { xpTotal: 80, coin: 55 });
+  const result = await awardGameRewards({
+    guildId: GUILD,
+    sessionId: createSessionId(GUILD, 'sk'),
+    game: 'sk',
+    entries: [{ userId: A, xp: 50, coin: 30, score: 150, won: true }],
+  }, store);
+  assert.deepEqual(result.awarded, [{
+    userId: A, xp: 50, coin: 30, xpTotal: 130, coinTotal: 85,
+    levelBefore: 1, levelAfter: 2, leveledUp: true,
+  }]);
+  assert.match(
+    formatRewardAnnouncement(result.awarded),
+    /naik ke level 2!/,
+  );
+
+  // Store nonaktif: null, jadi game tidak mengumumkan hadiah palsu.
+  const inactive = await awardGameRewards({
+    guildId: GUILD,
+    sessionId: createSessionId(GUILD, 'sk'),
+    game: 'sk',
+    entries: [{ userId: A, xp: 50, coin: 30, score: 150, won: true }],
+  }, null);
+  assert.equal(inactive, null);
+  assert.equal(formatRewardAnnouncement(inactive?.awarded), '');
+});
+
+test('info hadiah lobby tiap game kompetitif', () => {
+  assert.match(rewardInfoText('sk'), /pemenang \+50 XP & \+30 coin \(lawan bot separuh\)/);
+  assert.match(rewardInfoText('trivia'), /jawaban benar \+3–10 XP/);
+  assert.match(rewardInfoText('trivia'), /juara sesi bonus \+20 XP & \+20 coin/);
+  assert.match(rewardInfoText('tk'), /\+10 XP per jawaban benar/);
+  assert.match(rewardInfoText('ta'), /pemenang \+30–50 XP & \+20–30 coin/);
+  for (const game of ['sk', 'trivia', 'tk', 'ta']) {
+    assert.match(rewardInfoText(game), /Hadiahnya tampil di akhir game\./);
+  }
+  assert.equal(rewardInfoText('ship'), '');
 });

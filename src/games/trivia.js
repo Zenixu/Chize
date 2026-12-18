@@ -8,7 +8,8 @@ const {
 } = require('discord.js');
 
 const { createSessionId, triviaRewards } = require('../leaderboard/rewards');
-const { awardGameRewards } = require('../leaderboard');
+const { awardGameRewards, formatRewardAnnouncement } = require('../leaderboard');
+const { rewardInfoText } = require('../leaderboard/rewards');
 const cities = require('../../data/trivia/cities.json');
 const fruits = require('../../data/trivia/fruits.json');
 const objects = require('../../data/trivia/objects.json');
@@ -156,7 +157,7 @@ function buildSetupPayload(setup) {
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
     .setTitle('🧠 Trivia — Tebak Kata')
-    .setDescription('Pilih kategori dan jumlah ronde, lalu klik **Mulai**.\nJawab dengan mengetik kata di chat.')
+    .setDescription('Pilih kategori dan jumlah ronde, lalu klik **Mulai**.\nJawab dengan mengetik kata di chat.\n' + rewardInfoText('trivia'))
     .addFields(
       { name: 'Kategori', value: CATEGORIES[setup.category]?.label ?? 'Random', inline: true },
       { name: 'Ronde', value: String(setup.rounds), inline: true },
@@ -234,8 +235,9 @@ async function finishGame(channel, game, completed = true) {
   games.delete(game.guildId);
   // Hadiah hanya bila semua ronde selesai normal. Katalog soal habis di
   // tengah sesi (completed=false) dan stop paksa tidak memberi hadiah.
+  let rewardText = '';
   if (completed && game.sessionId) {
-    await awardGameRewards({
+    const result = await awardGameRewards({
       guildId: game.guildId,
       sessionId: game.sessionId,
       game: 'trivia',
@@ -245,6 +247,7 @@ async function finishGame(channel, game, completed = true) {
         completed: true,
       }),
     });
+    rewardText = formatRewardAnnouncement(result?.awarded);
   }
   const ranking = [...game.scores.entries()]
     .sort((a, b) => b[1] - a[1])
@@ -254,8 +257,9 @@ async function finishGame(channel, game, completed = true) {
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
     .setTitle('🏁 Trivia Selesai')
-    .setDescription(ranking || 'Tidak ada poin yang terkumpul.');
-  await channel.send({ embeds: [embed] }).catch(() => null);
+    .setDescription((ranking || 'Tidak ada poin yang terkumpul.')
+      + (rewardText ? `\n\n${rewardText}` : ''));
+  await channel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);
 }
 
 /**

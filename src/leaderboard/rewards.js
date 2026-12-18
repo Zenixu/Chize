@@ -168,6 +168,72 @@ function parseTopArg(raw) {
   return { ok: false, game: null };
 }
 
+/**
+ * Baris info hadiah singkat untuk lobby/setup tiap game kompetitif,
+ * supaya pemain tahu hadiahnya sebelum main. Angka diambil dari config
+ * LEADERBOARD supaya tidak drift dari bobot sebenarnya.
+ * @param {string} game kunci game (sk/trivia/tk/ta)
+ * @returns {string} satu baris info hadiah, kosong bila game tidak dikenal
+ */
+function rewardInfoText(game) {
+  const cfg = LEADERBOARD;
+  switch (game) {
+    case 'sk':
+      return `🎁 Hadiah: pemenang +${cfg.SAMBUNG_KATA.WINNER_XP} XP & +${cfg.SAMBUNG_KATA.WINNER_COIN} coin`
+        + ` (lawan bot separuh), peserta lain XP dari poin akhir ÷${cfg.SAMBUNG_KATA.PARTICIPANT_POINT_DIVISOR}.`
+        + ' Hadiahnya tampil di akhir game.';
+    case 'trivia':
+      return '🎁 Hadiah: jawaban benar +3–10 XP tergantung kecepatan,'
+        + ` juara sesi bonus +${cfg.TRIVIA.CHAMPION_BONUS_XP} XP & +${cfg.TRIVIA.CHAMPION_COIN} coin.`
+        + ' Hadiahnya tampil di akhir game.';
+    case 'tk':
+      return `🎁 Hadiah: +${cfg.TEBAK_KARAKTER.XP_PER_CORRECT} XP per jawaban benar,`
+        + ` juara sesi bonus +${cfg.TEBAK_KARAKTER.CHAMPION_BONUS_XP} XP & +${cfg.TEBAK_KARAKTER.CHAMPION_COIN} coin.`
+        + ' Hadiahnya tampil di akhir game.';
+    case 'ta': {
+      const maxXp = cfg.TEBAK_ANGKA.WINNER_XP + cfg.TEBAK_ANGKA.MAX_SPEED_BONUS_XP;
+      const maxCoin = cfg.TEBAK_ANGKA.WINNER_COIN + Math.floor(cfg.TEBAK_ANGKA.MAX_SPEED_BONUS_XP / 2);
+      return `🎁 Hadiah: pemenang +${cfg.TEBAK_ANGKA.WINNER_XP}–${maxXp} XP & +${cfg.TEBAK_ANGKA.WINNER_COIN}–${maxCoin} coin,`
+        + ' makin sedikit tebakan makin besar. Hadiahnya tampil di akhir game.';
+    }
+    default:
+      return '';
+  }
+}
+
+/**
+ * Blok pengumuman hadiah akhir game dari hasil award yang benar-benar
+ * tertulis. Pemain 0 XP dan 0 coin tidak ditampilkan; bila tidak ada
+ * yang dapat apa-apa (atau award kosong/null), hasilnya string kosong
+ * supaya game tidak mengumumkan hadiah palsu.
+ * @param {Array<object>|null} awarded daftar {userId, xp, coin, xpTotal,
+ *   coinTotal, leveledUp, levelAfter} dari awardGameRewards
+ * @returns {string} blok teks siap ditempel ke pesan akhir game
+ */
+function formatRewardAnnouncement(awarded) {
+  if (!Array.isArray(awarded)) return '';
+  const rows = awarded
+    .filter((row) => row && /^\d{5,25}$/.test(String(row.userId ?? ''))
+      && (nonNegativeInt(row.xp) > 0 || nonNegativeInt(row.coin) > 0))
+    .sort((a, b) => nonNegativeInt(b.xp) - nonNegativeInt(a.xp)
+      || nonNegativeInt(b.coin) - nonNegativeInt(a.coin));
+  if (!rows.length) return '';
+  const lines = rows.map((row) => {
+    const xp = nonNegativeInt(row.xp);
+    const coin = nonNegativeInt(row.coin);
+    const gains = [xp > 0 ? `+${xp} XP` : null, coin > 0 ? `+${coin} coin` : null]
+      .filter(Boolean).join(' • ');
+    const totals = Number.isInteger(row.xpTotal) && Number.isInteger(row.coinTotal)
+      ? ` (total ${row.xpTotal} XP • 🪙 ${row.coinTotal})`
+      : '';
+    const levelUp = row.leveledUp && Number.isInteger(row.levelAfter)
+      ? ` 🎉 naik ke level ${row.levelAfter}!`
+      : '';
+    return `<@${row.userId}> ${gains}${totals}${levelUp}`;
+  });
+  return ['🎁 Hadiah game ini:', ...lines].join('\n');
+}
+
 module.exports = {
   GAME_KEYS,
   GAME_LABELS,
@@ -177,4 +243,6 @@ module.exports = {
   tebakKarakterRewards,
   tebakAngkaRewards,
   parseTopArg,
+  rewardInfoText,
+  formatRewardAnnouncement,
 };

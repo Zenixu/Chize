@@ -121,6 +121,12 @@ const ELEVENLABS_MODEL_ID = 'eleven_flash_v2_5';
 const ELEVENLABS_TIMEOUT_MS = 8000;
 const ELEVENLABS_MAX_CHARS = 600;
 const ELEVENLABS_CACHE_MAX = 50;
+// TTS buatan sendiri: Chatterbox bahasa Indonesia di Colab GPU (pola c!gen).
+// Aktif hanya bila CHIZE_TTS_URL + CHIZE_TTS_TOKEN terisi di env box;
+// Colab mati/lambat -> fallback ElevenLabs (opsional) -> Edge -> Piper.
+const CHIZE_TTS_TIMEOUT_MS = 20000;
+const CHIZE_TTS_MAX_CHARS = 600;
+const CHIZE_TTS_CACHE_MAX = 50;
 const VOICE_DEFAULT_SYSTEM_PROMPT = [
   CHIZE_PERSONA_CORE,
   'Kamu sedang di voice Discord, sedang mendengar, dan bisa menjawab lewat suara. Jangan pernah bilang kamu cuma bisa baca atau nonton.',
@@ -193,5 +199,8 @@ module.exports = {
   ELEVENLABS_TIMEOUT_MS,
   ELEVENLABS_MAX_CHARS,
   ELEVENLABS_CACHE_MAX,
+  CHIZE_TTS_TIMEOUT_MS,
+  CHIZE_TTS_MAX_CHARS,
+  CHIZE_TTS_CACHE_MAX,
   VOICE_DEFAULT_SYSTEM_PROMPT,
 };

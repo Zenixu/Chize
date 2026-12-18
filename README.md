@@ -29,7 +29,7 @@ Tanpa `Message Content Intent`, gateway menolak koneksi dengan `Used disallowed 
 `_llm.chiize.my.id` atau override sementara `ASK_LLM_URL`.
 
 Voice chat butuh `Gateway Voice State Intent`, `ffmpeg`, whisper-server plus model Indonesia, dan
-TTS. Suara utama Chize dari ElevenLabs (voice hasil Voice Design) bila `ELEVENLABS_API_KEY` dan `ELEVENLABS_VOICE_ID` terisi di `.env`, model default `eleven_flash_v2_5` (latensi rendah; bisa diganti `ELEVENLABS_MODEL_ID`). Bila ElevenLabs gagal atau kuota habis, otomatis fallback ke Edge TTS `id-ID-GadisNeural` (rate `1.03`, pitch `+12Hz`), lalu Piper bila terpasang. Frasa yang sama di-cache di memori (maks 50) supaya tidak membakar kuota.
+TTS. Suara utama Chize buatan sendiri: Chatterbox bahasa Indonesia (checkpoint `grandhigh/Chatterbox-TTS-Indonesian`, Apache-2.0; model dasar Chatterbox Resemble AI, MIT) jalan di Google Colab GPU seperti `c!gen`, referensi suaranya sampel buatan sendiri. Aktif bila `CHIZE_TTS_URL` dan `CHIZE_TTS_TOKEN` terisi di `.env` box (dari notebook `chize-tts-colab`); tanpa itu atau bila Colab mati/lambat, fallback berurutan ke ElevenLabs opsional (`ELEVENLABS_API_KEY` + `ELEVENLABS_VOICE_ID`, model default `eleven_flash_v2_5`), Edge TTS `id-ID-GadisNeural` (rate `1.03`, pitch `+12Hz`), lalu Piper bila terpasang. Frasa yang sama di-cache di memori (maks 50) supaya tidak generate ulang. Kualitas dan latensi jalur Colab belum terverifikasi sampai notebook-nya benar-benar dijalankan.
 Isi `VOICE_STT_URL=http://127.0.0.1:8080` dan biarkan `VOICE_STT_PROVIDER` kosong supaya Chize
 memakai whisper-server persisten. Jalur CLI lewat `VOICE_STT_PROVIDER=cli` + `VOICE_WHISPER_BIN` dan
 `VOICE_WHISPER_MODEL` hanya untuk fallback; jalur ini memuat model ulang per ucapan dan lambat.
@@ -52,7 +52,7 @@ hanya di RAM sesi dan tidak pernah menulis file.
 - `c!gen <prompt>` — buat gambar dari prompt (butuh `GEN_IMAGE_URL` dan `GEN_IMAGE_TOKEN`).
 - `c!top` — papan skor XP total per server; `c!top sk|trivia|tk|ta` untuk per game.
 - `c!profile` / `c!profile @user` — profil pemain ringkas: level dan kemajuan XP, coin, peringkat server, dan total main.
-- `c!join` — masuk voice channel dan ngobrol suara sama Chize (suara lebih halus lewat ElevenLabs bila terkonfigurasi).
+- `c!join` — masuk voice channel dan ngobrol suara sama Chize (suara buatan sendiri lewat Chatterbox Colab bila terkonfigurasi).
 - `c!leave` — keluar voice channel.
 - `c!kbbi <kata>` — tanya arti kata; balasan `tidak ada dalam KBBI` bila kata tidak dikenal.
 - `c!hug @user`, `c!pat @user`, `c!slap @user`, dan action lain — GIF anime dari nekos.best.

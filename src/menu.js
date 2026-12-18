@@ -41,7 +41,7 @@ function sendMenu(message) {
       {
         name: '🎙️ Voice',
         value: [
-          `\`${PREFIX}join\` — masuk voice dan ngobrol suara sama Chize yang suaranya sekarang lebih halus`,
+          `\`${PREFIX}join\` — masuk voice dan ngobrol suara sama Chize`,
           `\`${PREFIX}leave\` — keluar voice`,
         ].join('\n'),
       },
@@ -306,7 +306,7 @@ const UPDATE_NOTES = [
   `\`${PREFIX}top\` — selesai main minigame sekarang langsung kelihatan hadiah XP & coin yang kamu dapat, lengkap dengan total dan penanda naik level. Lobby tiap game juga menampilkan ringkasan hadiahnya sebelum main.`,
   `Menang game sekarang dapat XP dan coin. XP buat peringkat, coin nanti buat belanja di shop.`,
   `\`${PREFIX}gen <prompt>\` — Chize bisa membuat gambar dari prompt.`,
-  `\`${PREFIX}join\` — ngobrol suara sama Chize di voice channel, sekarang suaranya lebih halus dan smooth, \`${PREFIX}leave\` buat keluar.`,
+  `\`${PREFIX}join\` — ngobrol suara sama Chize di voice channel, suaranya lagi dibuat sendiri biar halus dan androgini, \`${PREFIX}leave\` buat keluar.`,
   `\`${PREFIX}ask\` — Chize sekarang lebih nyambung dan santai kayak teman nongkrong.`,
 ];
 
@@ -323,7 +323,7 @@ function sendVoiceHelp(message) {
     .setDescription([
       `\`${PREFIX}join\` — Chize masuk voice channel dan ngobrol suara sama kamu.`,
       `\`${PREFIX}leave\` — Chize keluar dari voice channel.`,
-      'Suara Chize sekarang lebih halus dan smooth. Ngomong aja santai, Chize dengar dan jawab lewat suara.',
+      'Suara Chize lagi dibuat sendiri biar halus dan androgini, bahasa Indonesia natural. Ngomong aja santai, Chize dengar dan jawab lewat suara.',
     ].join('\n'));
   return message.reply({ embeds: [embed] });
 }

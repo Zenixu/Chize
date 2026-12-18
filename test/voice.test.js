@@ -589,3 +589,66 @@ test('synthesizeAudio fallback ke Edge saat ElevenLabs gagal', async () => {
   assert.equal(warnings.length, 1);
   assert.doesNotMatch(warnings[0], /kunci-rahasia/);
 });
+
+const { chatterboxConfig, synthesizeChatterboxStream, _cache: _chatterboxCache } = require('../src/voice/tts-chatterbox');
+
+test('TTS Chize Colab nonaktif tanpa URL atau token', () => {
+  assert.equal(chatterboxConfig({ url: '', token: 't' }), null);
+  assert.equal(chatterboxConfig({ url: 'https://x.trycloudflare.com', token: '' }), null);
+  assert.equal(chatterboxConfig({ url: 'bukan-url', token: 't' }), null);
+  assert.equal(chatterboxConfig({ url: 'ftp://x', token: 't' }), null);
+  assert.ok(chatterboxConfig({ url: 'https://x.trycloudflare.com/', token: 't' }));
+});
+
+test('TTS Chize Colab sukses dan cache hit tidak memanggil server lagi', async () => {
+  _chatterboxCache.clear();
+  let calls = 0;
+  const fetchStub = async (url, options) => {
+    calls += 1;
+    assert.equal(url, 'https://x.trycloudflare.com/tts');
+    assert.equal(options.headers.Authorization, 'Bearer token-rahasia');
+    assert.deepEqual(JSON.parse(options.body), { text: 'halo chize' });
+    return { ok: true, status: 200, arrayBuffer: async () => Buffer.from('wavdata') };
+  };
+  const deps = { url: 'https://x.trycloudflare.com', token: 'token-rahasia', fetch: fetchStub };
+  const first = await synthesizeChatterboxStream('halo chize', deps);
+  assert.equal(first.inputType, 'arbitrary');
+  await synthesizeChatterboxStream('halo chize', deps);
+  assert.equal(calls, 1);
+});
+
+test('TTS Chize Colab gagal tidak membocorkan token di error', async () => {
+  _chatterboxCache.clear();
+  const deps = {
+    url: 'https://x.trycloudflare.com', token: 'token-rahasia',
+    fetch: async () => ({ ok: false, status: 409, arrayBuffer: async () => Buffer.alloc(0) }),
+  };
+  await assert.rejects(() => synthesizeChatterboxStream('halo', deps), (error) => {
+    assert.match(error.message, /HTTP 409/);
+    assert.doesNotMatch(error.message, /token-rahasia/);
+    return true;
+  });
+});
+
+test('synthesizeAudio pakai TTS Chize Colab dulu, fallback Edge saat Colab mati', async () => {
+  _chatterboxCache.clear();
+  const warnings = [];
+  const result = await synthesizeAudio('halo', {
+    provider: 'chatterbox',
+    log: { warn: (msg) => warnings.push(msg) },
+    chatterboxDeps: {
+      url: 'https://x.trycloudflare.com', token: 'token-rahasia',
+      fetch: async () => { throw new Error('connect ECONNREFUSED token-rahasia'); },
+    },
+    elevenLabsDeps: { apiKey: '', voiceId: '' },
+    edgeDeps: {
+      client: {
+        setMetadata: async () => {},
+        toStream: async () => ({ audioStream: require('node:stream').Readable.from([Buffer.from('edge')]) }),
+      },
+    },
+  });
+  assert.equal(result.inputType, 'arbitrary');
+  assert.equal(warnings.length, 1);
+  assert.doesNotMatch(warnings[0], /token-rahasia/);
+});

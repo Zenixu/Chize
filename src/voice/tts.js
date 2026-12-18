@@ -8,6 +8,7 @@ const {
 const { parseWavPcm, resamplePcm } = require('./audio');
 const { synthesizeEdgeStream } = require('./tts-edge');
 const { elevenLabsConfig, synthesizeElevenLabsStream } = require('./tts-elevenlabs');
+const { chatterboxConfig, synthesizeChatterboxStream } = require('./tts-chatterbox');
 
 /**
  * Jalankan proses Piper dengan teks di stdin dan WAV di stdout.
@@ -87,12 +88,22 @@ async function synthesizeAudio(text, deps = {}) {
     const pcm = await synthesizePcm(text, deps.piperDeps ?? {});
     return { stream: Readable.from([pcm]), inputType: 'raw' };
   }
-  if (provider !== 'edge' && provider !== 'elevenlabs') {
+  if (provider !== 'edge' && provider !== 'elevenlabs' && provider !== 'chatterbox') {
     throw new Error(`Provider TTS tidak dikenal: ${provider}`);
   }
-  // ElevenLabs dulu bila terkonfigurasi; gagal/kuota habis jatuh ke Edge,
-  // lalu Piper bila terpasang. Kegagalan satu provider tidak menggagalkan voice.
+  // Urutan: TTS buatan sendiri (Chatterbox Colab) dulu bila terkonfigurasi,
+  // lalu ElevenLabs opsional, Edge, dan Piper bila terpasang. Colab mati,
+  // lambat, atau kuota habis tidak menggagalkan voice.
   const log = deps.log ?? console;
+  if (chatterboxConfig(deps.chatterboxDeps ?? {})) {
+    try {
+      return await synthesizeChatterboxStream(text, deps.chatterboxDeps ?? {});
+    } catch (error) {
+      log.warn?.(`[voice] TTS Chize (Colab) gagal, fallback provider berikutnya: ${error.message}`);
+    }
+  } else if (provider === 'chatterbox') {
+    log.warn?.('[voice] TTS Chize (Colab) belum terkonfigurasi, fallback provider berikutnya');
+  }
   if (elevenLabsConfig(deps.elevenLabsDeps ?? {})) {
     try {
       return await synthesizeElevenLabsStream(text, deps.elevenLabsDeps ?? {});

@@ -211,8 +211,10 @@ client.once('clientReady', () => {
   askController = createAskController({ botId: client.user.id, hibernating: CHIZE_HIBERNATING });
   genController = createGenController();
   voiceController = createVoiceController({ hibernating: CHIZE_HIBERNATING });
-  initMusic(client);
 });
+
+// Shoukaku harus dibuat sebelum login: connector-nya menunggu event ready.
+initMusic(client);
 
 const token = process.env.DISCORD_BOT_TOKEN;
 if (!token) throw new Error('DISCORD_BOT_TOKEN kosong. Isi file .env.');

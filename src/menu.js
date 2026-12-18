@@ -56,6 +56,7 @@ function sendMenu(message) {
         value: [
           `\`${PREFIX}kbbi <kata>\` — arti kata`,
           `\`${PREFIX}ask <pertanyaan>\` — ngobrol sama Chize`,
+          `\`${PREFIX}gen <prompt>\` — buat gambar dari prompt`,
           `\`${PREFIX}information\` — tentang Chize dan pembuat`,
           `\`${PREFIX}update\` — daftar pembaruan`,
         ].join('\n'),

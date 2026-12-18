@@ -1,6 +1,6 @@
 # Chize
 
-Bot Discord dengan prefix `c!`. Fitur: obrolan `c!ask`, gambar `c!gen`, mini games, action, dan KBBI.
+Bot Discord dengan prefix `c!`. Fitur: obrolan `c!ask`, gambar `c!gen`, musik `c!play`, mini games, action, dan KBBI.
 
 ## Struktur
 
@@ -10,6 +10,7 @@ Bot Discord dengan prefix `c!`. Fitur: obrolan `c!ask`, gambar `c!gen`, mini gam
 - `src/kbbi.js` — command `c!kbbi`.
 - `src/games/` — logika game; `sambungKata.js`, `trivia.js`, `tebakKarakter.js`, `tebakAngka.js`, `ship.js`, dan `truthOrDare.js`.
 - `src/ai/` — `ask.js` (resolver LLM, batch, ingatan) dan `context.js` (waktu, cuaca, pencarian, RSS).
+- `src/music/` — musik via Lavalink 4 + Shoukaku (`c!play` dan kawan-kawan).
 - `scripts/refresh-kbbi.js` — regenerate kamus dari kbbi.web.id.
 
 ## Menjalankan
@@ -49,6 +50,8 @@ hanya di RAM sesi dan tidak pernah menulis file.
 - `c!help trivia` — detail trivia.
 - `c!help ask` — detail obrolan Chize.
 - `c!help voice` — detail ngobrol suara.
+- `c!help music` — detail perintah musik.
+- `c!play <judul/link>` — putar lagu YouTube di voice channel; `c!pause`, `c!resume`, `c!skip`, `c!stop`, `c!queue`, `c!np`, `c!lyrics`, `c!remove`, `c!clear`, `c!loop`, `c!autoplay`, `c!shuffle`, `c!volume` — kontrol musik. Butuh Lavalink dengan env `LAVALINK_HOST`/`LAVALINK_PORT`/`LAVALINK_PASSWORD`; live stream YouTube mungkin gagal diputar.
 - `c!gen <prompt>` — buat gambar dari prompt (butuh `GEN_IMAGE_URL` dan `GEN_IMAGE_TOKEN`).
 - `c!top` — papan skor XP total per server; `c!top sk|trivia|tk|ta` untuk per game.
 - `c!profile` / `c!profile @user` — profil pemain ringkas: level dan kemajuan XP, coin, peringkat server, dan total main.

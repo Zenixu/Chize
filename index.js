@@ -32,6 +32,7 @@ const {
 } = require('./src/games/truthOrDare');
 const { ACTION_NAMES, handleAction } = require('./src/actions');
 const { handleTopCommand, handleProfileCommand } = require('./src/leaderboard');
+const { initMusic, handlePlay, handleMusicCommand, handleMusicInteraction } = require('./src/music');
 
 // Kode Discord untuk interaksi yang sudah kedaluwarsa atau sudah dijawab.
 const STALE_INTERACTION_CODES = new Set([10062, 40060]);
@@ -58,6 +59,13 @@ client.on('messageCreate', async (message) => {
     if (genController && await genController.handleMessage(message)) return;
     if (askController && await askController.handleMessage(message)) return;
     if (voiceController && await voiceController.handleCommand(message)) return;
+
+    const musicMatch = message.content.trim().match(/^c!(play|pause|resume|skip|stop|queue|np|lyrics|remove|clear|loop|autoplay|shuffle|volume)(?:\s+([\s\S]*))?$/);
+    if (musicMatch) {
+      if (musicMatch[1] === 'play') await handlePlay(message, (musicMatch[2] ?? '').trim());
+      else await handleMusicCommand(message, musicMatch[1], (musicMatch[2] ?? '').trim());
+      return;
+    }
 
     const content = message.content.trim();
     if (content === `${PREFIX}top` || content.startsWith(`${PREFIX}top `)) {
@@ -176,10 +184,11 @@ client.on('interactionCreate', async (interaction) => {
   const isNumberControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
     && interaction.customId?.startsWith('ta_');
   const isTodControl = interaction.isButton?.() && interaction.customId?.startsWith('tod_');
-  if (!isGameButton && !isTriviaControl && !isCharacterControl && !isNumberControl && !isTodControl) return;
+  if (!isGameButton && !isTriviaControl && !isCharacterControl && !isNumberControl && !isTodControl && !isMusicControl) return;
 
   try {
-    if (isTriviaControl) await handleTriviaInteraction(interaction);
+    if (isMusicControl) await handleMusicInteraction(interaction);
+    else if (isTriviaControl) await handleTriviaInteraction(interaction);
     else if (isCharacterControl) await handleCharacterInteraction(interaction);
     else if (isNumberControl) await handleNumberInteraction(interaction);
     else if (isTodControl) await handleTodInteraction(interaction);
@@ -202,6 +211,7 @@ client.once('clientReady', () => {
   askController = createAskController({ botId: client.user.id, hibernating: CHIZE_HIBERNATING });
   genController = createGenController();
   voiceController = createVoiceController({ hibernating: CHIZE_HIBERNATING });
+  initMusic(client);
 });
 
 const token = process.env.DISCORD_BOT_TOKEN;

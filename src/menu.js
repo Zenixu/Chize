@@ -18,7 +18,7 @@ function sendMenu(message) {
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
     .setTitle(`${PREFIX}menu — Chize`)
-    .setDescription('Bot mini games, action, obrolan teks, dan obrolan suara. Pilih topik bantuan di bawah.')
+    .setDescription('Bot mini games, action, musik, obrolan teks, dan obrolan suara. Pilih topik bantuan di bawah.')
     .addFields(
       {
         name: '🎭 Action',
@@ -36,6 +36,14 @@ function sendMenu(message) {
           `\`${PREFIX}ta\` — tebak angka`,
           `\`${PREFIX}ship @userA @userB\` — skor cocok`,
           `\`${PREFIX}tod\` — truth or dare`,
+        ].join('\n'),
+      },
+      {
+        name: '🎵 Musik',
+        value: [
+          `\`${PREFIX}play <judul/link>\` — putar lagu dari YouTube`,
+          `\`${PREFIX}queue\` — antrean, \`${PREFIX}skip\` — lewati, \`${PREFIX}stop\` — berhenti`,
+          `\`${PREFIX}help music\` — daftar perintah musik`,
         ].join('\n'),
       },
       {
@@ -85,6 +93,7 @@ function sendHelp(message, topic) {
   if (topic === 'tod') return sendTodHelp(message);
   if (topic === 'ask') return sendAskHelp(message);
   if (topic === 'voice') return sendVoiceHelp(message);
+  if (topic === 'music') return sendMusicHelp(message);
 
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
@@ -301,6 +310,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `\`${PREFIX}play <judul/link>\` — musik balik lagi! Chize bisa memutar lagu YouTube di voice channel, lengkap dengan antrean, loop, autoplay, dan lirik. Live stream mungkin gagal diputar. Ketik \`${PREFIX}help music\` buat daftarnya.`,
   `\`${PREFIX}top\` — papan skor XP dan coin per server; \`${PREFIX}top sk\`, \`${PREFIX}top trivia\`, \`${PREFIX}top tk\`, \`${PREFIX}top ta\` buat peringkat per game.`,
   `\`${PREFIX}profile\` — kartu profil simple: level, XP, coin, peringkat, total main.`,
   `\`${PREFIX}top\` — selesai main minigame sekarang langsung kelihatan hadiah XP & coin yang kamu dapat, lengkap dengan total dan penanda naik level. Lobby tiap game juga menampilkan ringkasan hadiahnya sebelum main.`,
@@ -324,6 +334,31 @@ function sendVoiceHelp(message) {
       `\`${PREFIX}join\` — Chize masuk voice channel dan ngobrol suara sama kamu.`,
       `\`${PREFIX}leave\` — Chize keluar dari voice channel.`,
       'Suara Chize lagi dibuat sendiri biar halus dan androgini, bahasa Indonesia natural. Ngomong aja santai, Chize dengar dan jawab lewat suara.',
+    ].join('\n'));
+  return message.reply({ embeds: [embed] });
+}
+
+/**
+ * Kirim detail perintah musik.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendMusicHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}help music — Musik`)
+    .setDescription([
+      `\`${PREFIX}play <judul/link>\` — putar lagu (YouTube/Spotify), pilih dari hasil pencarian`,
+      `\`${PREFIX}pause\` / \`${PREFIX}resume\` — jeda / lanjut`,
+      `\`${PREFIX}skip\` — lewati lagu (peminta lagu saja)`,
+      `\`${PREFIX}stop\` — hentikan musik dan keluar voice`,
+      `\`${PREFIX}queue\` — lihat antrean, \`${PREFIX}np\` — lagu yang sedang diputar`,
+      `\`${PREFIX}remove <nomor>\` — buang lagu dari antrean, \`${PREFIX}clear\` — kosongkan antrean`,
+      `\`${PREFIX}loop\` / \`${PREFIX}loop track\` / \`${PREFIX}loop queue\` / \`${PREFIX}loop off\``,
+      `\`${PREFIX}autoplay\` — lagu serupa otomatis setelah antrean habis`,
+      `\`${PREFIX}shuffle\` — acak antrean, \`${PREFIX}volume <0-100>\` — atur volume`,
+      `\`${PREFIX}lyrics\` — lirik lagu yang sedang diputar`,
+      'Catatan: live stream YouTube mungkin gagal diputar; lagu biasa aman.',
     ].join('\n'));
   return message.reply({ embeds: [embed] });
 }
@@ -379,5 +414,6 @@ module.exports = {
   sendAskHelp,
   sendInformation,
   sendVoiceHelp,
+  sendMusicHelp,
   sendUpdateInfo,
 };

@@ -58,6 +58,7 @@ function sendMenu(message) {
           `\`${PREFIX}ask <pertanyaan>\` — ngobrol sama Chize`,
           `\`${PREFIX}gen <prompt>\` — buat gambar dari prompt`,
           `\`${PREFIX}top\` — papan skor XP dan coin`,
+          `\`${PREFIX}profile\` — profil, level, XP, coin, dan statistik game`,
           `\`${PREFIX}information\` — tentang Chize dan pembuat`,
           `\`${PREFIX}update\` — daftar pembaruan`,
         ].join('\n'),
@@ -295,6 +296,7 @@ function sendAskHelp(message) {
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
   `\`${PREFIX}top\` — papan skor XP dan coin per server; \`${PREFIX}top sk\`, \`${PREFIX}top trivia\`, \`${PREFIX}top tk\`, \`${PREFIX}top ta\` buat peringkat per game.`,
+  `\`${PREFIX}profile\` — lihat level, XP, coin, peringkat, dan statistik menang tiap game.`,
   `Menang game sekarang dapat XP dan coin. XP buat peringkat, coin nanti buat belanja di shop.`,
   `\`${PREFIX}gen <prompt>\` — Chize bisa membuat gambar dari prompt.`,
   `\`${PREFIX}join\` — ngobrol suara sama Chize di voice channel, \`${PREFIX}leave\` buat keluar.`,

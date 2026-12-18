@@ -30,7 +30,7 @@ const ASK_REPLY_CONTEXT_CHARS = 500;
 const ASK_HISTORY_TURNS = 6;
 const ASK_MAX_OUTPUT_CHARS = 900;
 const ASK_MAX_TOKENS = 180;
-const ASK_COOLDOWN_MS = 10000;
+const ASK_COOLDOWN_MS = (() => { const v = Number(process.env.ASK_COOLDOWN_MS ?? 10000); return Number.isFinite(v) && v >= 0 ? v : 10000; })();
 const ASK_QUEUE_LIMIT = 1;
 const ASK_GLOBAL_QUEUE_LIMIT = 3;
 const ASK_TYPING_INTERVAL_MS = 8000;

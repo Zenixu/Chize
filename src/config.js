@@ -39,6 +39,34 @@ const GEN_COOLDOWN_MS = 30000;
 const GEN_TIMEOUT_MS = 180000;
 const GEN_BUSY_TEXT = 'sabar, lagi gambar yang lain dulu';
 const GEN_OFFLINE_TEXT = 'shhtt mesin gambarnya lagi hibernasi, coba lagi nanti';
+// Bobot papan skor (issue #2). XP permanen jadi dasar c!top; coin terpisah
+// untuk shop. Rincian alasan tiap angka ada di src/leaderboard/rewards.js.
+const LEADERBOARD = {
+  SAMBUNG_KATA: {
+    WINNER_XP: 50,
+    WINNER_COIN: 30,
+    PARTICIPANT_POINT_DIVISOR: 10,
+    BOT_WIN_FACTOR: 0.5,
+  },
+  TRIVIA: {
+    // Skor kecepatan mentah 15/10/5 diskalakan 2/3 menjadi XP 10/7/3.
+    XP_SCALE: 2 / 3,
+    CHAMPION_BONUS_XP: 20,
+    CHAMPION_COIN: 20,
+  },
+  TEBAK_KARAKTER: {
+    XP_PER_CORRECT: 10,
+    CHAMPION_BONUS_XP: 20,
+    CHAMPION_COIN: 20,
+  },
+  TEBAK_ANGKA: {
+    WINNER_XP: 30,
+    WINNER_COIN: 20,
+    MAX_SPEED_BONUS_XP: 20,
+    FULL_BONUS_MAX_GUESSES: 3,
+    BONUS_DECAY_PER_GUESS: 2,
+  },
+};
 const CHIZE_HIBERNATING = false;
 const CHIZE_HIBERNATION_TEXT = 'shhtt chize lagi hibernasi';
 const ASK_FALLBACK_TEXT = CHIZE_HIBERNATION_TEXT;
@@ -128,6 +156,7 @@ module.exports = {
   GEN_TIMEOUT_MS,
   GEN_BUSY_TEXT,
   GEN_OFFLINE_TEXT,
+  LEADERBOARD,
   CHIZE_HIBERNATING,
   CHIZE_HIBERNATION_TEXT,
   ASK_FALLBACK_TEXT,

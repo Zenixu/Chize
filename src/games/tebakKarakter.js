@@ -6,6 +6,8 @@ const {
   MessageFlags,
   StringSelectMenuBuilder,
 } = require('discord.js');
+const { createSessionId, tebakKarakterRewards } = require('../leaderboard/rewards');
+const { awardGameRewards } = require('../leaderboard');
 const catalog = require('../../data/tebak-karakter/characters.json');
 
 const DIFFICULTIES = ['easy', 'normal', 'hard'];
@@ -175,9 +177,23 @@ function clearTimers(game) {
  * @param {object} game state game
  * @returns {Promise<void>} selesai setelah ranking dikirim
  */
-async function finishGame(game) {
+async function finishGame(game, completed = true) {
   clearTimers(game);
   games.delete(game.guildId);
+  // Hadiah hanya bila semua ronde selesai normal. Katalog habis di tengah
+  // sesi (completed=false) dan stop paksa tidak memberi hadiah.
+  if (completed && game.sessionId) {
+    await awardGameRewards({
+      guildId: game.guildId,
+      sessionId: game.sessionId,
+      game: 'tk',
+      entries: tebakKarakterRewards({
+        playerIds: [...game.players],
+        scores: game.scores,
+        completed: true,
+      }),
+    });
+  }
   const ranking = [...game.scores.entries()].sort((a, b) => b[1] - a[1])
     .map(([id, score], index) => `${index + 1}. <@${id}> — ${score} poin`).join('\n');
   const embed = new EmbedBuilder().setColor(0x5865f2).setTitle('🏁 Tebak Karakter Selesai')
@@ -200,7 +216,7 @@ async function nextRound(guildId) {
   game.character = pickCharacter(game.difficulty, game.used);
   if (!game.character) {
     await game.channel.send(`❌ Katalog ${game.difficulty} habis. Sesi dihentikan tanpa mengurangi skor.`).catch(() => null);
-    return finishGame(game);
+    return finishGame(game, false);
   }
   game.used.add(game.character.malCharacterId);
   game.answered = false;
@@ -260,6 +276,7 @@ async function startGame(setup) {
     roundIndex: 0,
     used: new Set(),
     scores: new Map(),
+    sessionId: createSessionId(setup.guildId, 'tk'),
     timers: [],
     players: new Set(),
     skipVotes: new Set(),

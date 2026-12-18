@@ -7,6 +7,8 @@ const {
   StringSelectMenuBuilder,
 } = require('discord.js');
 
+const { createSessionId, triviaRewards } = require('../leaderboard/rewards');
+const { awardGameRewards } = require('../leaderboard');
 const cities = require('../../data/trivia/cities.json');
 const fruits = require('../../data/trivia/fruits.json');
 const objects = require('../../data/trivia/objects.json');
@@ -227,9 +229,23 @@ function clearGameTimers(game) {
  * @param {object} game state game trivia
  * @returns {Promise<void>} selesai setelah hasil dikirim
  */
-async function finishGame(channel, game) {
+async function finishGame(channel, game, completed = true) {
   clearGameTimers(game);
   games.delete(game.guildId);
+  // Hadiah hanya bila semua ronde selesai normal. Katalog soal habis di
+  // tengah sesi (completed=false) dan stop paksa tidak memberi hadiah.
+  if (completed && game.sessionId) {
+    await awardGameRewards({
+      guildId: game.guildId,
+      sessionId: game.sessionId,
+      game: 'trivia',
+      entries: triviaRewards({
+        playerIds: [...game.participants],
+        scores: game.scores,
+        completed: true,
+      }),
+    });
+  }
   const ranking = [...game.scores.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10)
@@ -259,7 +275,7 @@ async function nextRound(guildId) {
 
   const picked = pickQuestion(game.category, game.used);
   if (!picked) {
-    await finishGame(game.channel, game);
+    await finishGame(game.channel, game, false);
     return;
   }
   game.question = picked;
@@ -321,6 +337,8 @@ async function startGame(message, category, rounds) {
     revealed: new Set(),
     used: new Set(),
     scores: new Map(),
+    participants: new Set(),
+    sessionId: createSessionId(guildId, 'trivia'),
     answered: false,
     startedAt: 0,
     timers: [],
@@ -434,6 +452,7 @@ async function handleTriviaMessage(message) {
 
   const answer = normalizeAnswer(message.content);
   if (!answer) return false;
+  game.participants.add(message.author.id);
 
   if (!answerMatches(game.question.word, answer)) {
     await game.questionMessage?.edit(buildQuestionPayload(game, `❌ Belum tepat. Coba lagi, <@${message.author.id}>.`)).catch(() => null);

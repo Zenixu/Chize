@@ -18,6 +18,8 @@ const {
   LANGUAGES,
 } = require('../config');
 const { getLastSyllable, getLastEnglishSyllable, isValidWord } = require('./syllables');
+const { createSessionId, sambungKataRewards } = require('../leaderboard/rewards');
+const { awardGameRewards } = require('../leaderboard');
 const games = new Map();
 
 // Lawan bot memakai ID pseudo; ID Discord asli selalu berupa angka.
@@ -200,6 +202,8 @@ function createGameState(guildId, hostId, channelId, botEnabled = false, now = D
     message: null,
     lobbyMessage: null,
     logs: [],
+    sessionId: null,
+    participantIds: [],
   };
   return game;
 }
@@ -531,7 +535,7 @@ async function eliminatePlayer(game, playerId, channel) {
  * @param {string} reason alasan kemenangan
  * @returns {Promise<void>} selesai setelah recap terkirim
  */
-async function endGameWithWinner(game, winnerId, channel, reason) {
+async function endGameWithWinner(game, winnerId, channel, reason, options = {}) {
   if (game.ended) return;
   game.ended = true;
   clearGameTimers(game);
@@ -546,6 +550,24 @@ async function endGameWithWinner(game, winnerId, channel, reason) {
     .sort((a, b) => (game.points[b] ?? 0) - (game.points[a] ?? 0))
     .map((id) => `${displayPlayer(id)}: **${game.points[id] ?? 0}** poin`)
     .join('\n');
+
+  // Hadiah papan skor hanya untuk penyelesaian normal. Keluar di tengah
+  // game (exitGame) mengakhiri sesi tanpa hadiah supaya tidak bisa farming.
+  // Kegagalan Firestore ditelan awardGameRewards, akhir game tetap jalan.
+  if (options.awardRewards !== false && game.sessionId) {
+    await awardGameRewards({
+      guildId: game.guildId,
+      sessionId: game.sessionId,
+      game: 'sk',
+      entries: sambungKataRewards({
+        playerIds: game.participantIds,
+        points: game.points,
+        winnerId,
+        botEnabled: game.botEnabled,
+        completed: true,
+      }),
+    });
+  }
 
   await channel.send({
     embeds: [
@@ -697,6 +719,8 @@ async function startGame(interaction, game) {
   }
 
   game.started = true;
+  game.sessionId = createSessionId(game.guildId, 'sk');
+  game.participantIds = game.players.filter((id) => id !== BOT_ID);
   game.turn = Math.floor(Math.random() * game.players.length);
   game.lastWord = pickStartWord(getDictionary(game));
   game.expected = getNextPrefix(game, game.lastWord);
@@ -759,7 +783,7 @@ async function exitGame(interaction, game) {
 
   if (game.players.length === 1) {
     clearGameTimers(game);
-    await endGameWithWinner(game, game.players[0], interaction.channel, `<@${leaving}> keluar dari game.`);
+    await endGameWithWinner(game, game.players[0], interaction.channel, `<@${leaving}> keluar dari game.`, { awardRewards: false });
     return interaction.reply({ content: '🚪 Kamu keluar. Game dihentikan.', flags: MessageFlags.Ephemeral });
   }
   if (wasCurrent) startTurnTimer(game, interaction.channel);

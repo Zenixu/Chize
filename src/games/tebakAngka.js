@@ -8,6 +8,8 @@ const {
   StringSelectMenuBuilder,
 } = require('discord.js');
 const { LOBBY_STALE_MS, PREFIX } = require('../config');
+const { createSessionId, tebakAngkaRewards } = require('../leaderboard/rewards');
+const { awardGameRewards } = require('../leaderboard');
 
 const games = new Map();
 const MIN_ANGKA = 1;
@@ -112,6 +114,7 @@ async function createLobby(message) {
     ended: false,
     turnIndex: 0,
     createdAt: Date.now(),
+    sessionId: null,
     lobbyMessage: null,
     message: null,
   };
@@ -187,6 +190,7 @@ async function handleInteraction(interaction, randomIntFn = randomInt) {
   if (customId === 'ta_start') {
     if (!isHost) return replyPrivate(interaction, '❌ Hanya host yang bisa memulai.');
     game.started = true;
+    game.sessionId = createSessionId(game.guildId, 'ta');
     game.min = MIN_ANGKA;
     game.max = MODES[game.mode];
     game.answer = randomIntFn(game.min, game.max + 1);
@@ -251,6 +255,20 @@ async function handleMessage(message) {
     games.delete(game.guildId);
     const winner = message.author.id;
     await replaceGameMessage(game, `🎉 <@${winner}> menebak **${guess}** dengan benar dalam ${game.guesses} tebakan.`);
+    // Stop paksa dan batal lobby tidak sampai ke sini, jadi tidak berhadiah.
+    if (game.sessionId) {
+      await awardGameRewards({
+        guildId: game.guildId,
+        sessionId: game.sessionId,
+        game: 'ta',
+        entries: tebakAngkaRewards({
+          playerIds: game.players,
+          winnerId: winner,
+          guesses: game.guesses,
+          completed: true,
+        }),
+      });
+    }
     return true;
   }
 

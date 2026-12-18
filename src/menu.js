@@ -294,14 +294,11 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
-  `\`${PREFIX}ta\` — tebak angka: normal (1–100), hard (1–200), maksimal 2 pemain bergiliran.`,
-  `\`${PREFIX}ship\` — skor cocok lewat kartu PNG; \`@user\`, dua user, atau \`random\`.`,
-  `\`${PREFIX}tod\` — truth or dare Bahasa Indonesia dengan opsi 18+.`,
-  `\`${PREFIX}ask\` — ngobrol sama Chize; bisa bareng beberapa orang.`,
-  `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\` — panduan game baru.`,
-  `\`${PREFIX}information\` — info Chize dan kontak pembuat.`,
-  `\`${PREFIX}update\` — daftar pembaruan tanpa perlu cari changelog.`,
-  `\`${PREFIX}kbbi\` — kini tercantum di \`${PREFIX}menu\`.`,
+  `\`${PREFIX}top\` — papan skor XP dan coin per server; \`${PREFIX}top sk\`, \`${PREFIX}top trivia\`, \`${PREFIX}top tk\`, \`${PREFIX}top ta\` buat peringkat per game.`,
+  `Menang game sekarang dapat XP dan coin. XP buat peringkat, coin nanti buat belanja di shop.`,
+  `\`${PREFIX}gen <prompt>\` — Chize bisa membuat gambar dari prompt.`,
+  `\`${PREFIX}join\` — ngobrol suara sama Chize di voice channel, \`${PREFIX}leave\` buat keluar.`,
+  `\`${PREFIX}ask\` — Chize sekarang lebih nyambung dan santai kayak teman nongkrong.`,
 ];
 
 /**
@@ -337,7 +334,7 @@ function sendUpdateInfo(message) {
     .setColor(0x5865f2)
     .setTitle(`${PREFIX}update — Pembaruan Chize`)
     .setDescription(UPDATE_NOTES.map((note) => `• ${note}`).join('\n'))
-    .setFooter({ text: 'Diperbarui 26 Nov 2026.' });
+    .setFooter({ text: 'Diperbarui 18 Des 2026.' });
 
   return message.reply({ embeds: [embed] });
 }

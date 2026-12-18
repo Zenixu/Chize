@@ -1,6 +1,6 @@
 # Chize
 
-Bot Discord dengan prefix `c!`. Fitur: obrolan `c!ask`, mini games, action, dan KBBI.
+Bot Discord dengan prefix `c!`. Fitur: obrolan `c!ask`, gambar `c!gen`, mini games, action, dan KBBI.
 
 ## Struktur
 
@@ -48,6 +48,7 @@ hanya di RAM sesi dan tidak pernah menulis file.
 - `c!help action` — daftar command action.
 - `c!help trivia` — detail trivia.
 - `c!help ask` — detail obrolan Chize.
+- `c!gen <prompt>` — buat gambar dari prompt (butuh `GEN_IMAGE_URL` dan `GEN_IMAGE_TOKEN`).
 - `c!join` — masuk voice channel dan aktifkan ngobrol suara.
 - `c!leave` — keluar voice channel.
 - `c!kbbi <kata>` — tanya arti kata; balasan `tidak ada dalam KBBI` bila kata tidak dikenal.

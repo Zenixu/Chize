@@ -1,7 +1,7 @@
 require('dotenv').config();
 
 const { Client, GatewayIntentBits, MessageFlags } = require('discord.js');
-const { PREFIX } = require('./src/config');
+const { PREFIX, CHIZE_HIBERNATING } = require('./src/config');
 const { sendMenu, sendHelp, sendSkHelp, sendActionHelp, sendTriviaHelp, sendCharacterHelp, sendInformation, sendUpdateInfo } = require('./src/menu');
 const { sendKbbiDefinition } = require('./src/kbbi');
 const { createLobby, handleButton, checkWord, forceEndGame } = require('./src/games/sambungKata');
@@ -24,6 +24,7 @@ const {
 } = require('./src/games/tebakAngka');
 const { handleShip } = require('./src/games/ship');
 const { createAskController } = require('./src/ai/ask');
+const { createGenController } = require('./src/ai/gen');
 const { createVoiceController } = require('./src/voice');
 const {
   handleCommand: handleTodCommand,
@@ -46,12 +47,14 @@ if (process.env.ENABLE_GUILD_MEMBERS === '1') intents.push(GatewayIntentBits.Gui
 const client = new Client({ intents });
 
 let askController = null;
+let genController = null;
 let voiceController = null;
 
 client.on('messageCreate', async (message) => {
   try {
     if (message.author.bot || !message.guild) return;
 
+    if (genController && await genController.handleMessage(message)) return;
     if (askController && await askController.handleMessage(message)) return;
     if (voiceController && await voiceController.handleCommand(message)) return;
 
@@ -187,8 +190,9 @@ client.on('interactionCreate', async (interaction) => {
 
 client.once('clientReady', () => {
   console.log(`Chize aktif: ${client.user.tag}`);
-  askController = createAskController({ botId: client.user.id });
-  voiceController = createVoiceController();
+  askController = createAskController({ botId: client.user.id, hibernating: CHIZE_HIBERNATING });
+  genController = createGenController();
+  voiceController = createVoiceController({ hibernating: CHIZE_HIBERNATING });
 });
 
 const token = process.env.DISCORD_BOT_TOKEN;

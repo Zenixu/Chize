@@ -34,6 +34,11 @@ const ASK_COOLDOWN_MS = 10000;
 const ASK_QUEUE_LIMIT = 1;
 const ASK_GLOBAL_QUEUE_LIMIT = 3;
 const ASK_TYPING_INTERVAL_MS = 8000;
+const GEN_MAX_PROMPT_CHARS = 1000;
+const GEN_COOLDOWN_MS = 30000;
+const GEN_TIMEOUT_MS = 180000;
+const GEN_BUSY_TEXT = 'sabar, lagi gambar yang lain dulu';
+const GEN_OFFLINE_TEXT = 'shhtt mesin gambarnya lagi hibernasi, coba lagi nanti';
 const CHIZE_HIBERNATING = false;
 const CHIZE_HIBERNATION_TEXT = 'shhtt chize lagi hibernasi';
 const ASK_FALLBACK_TEXT = CHIZE_HIBERNATION_TEXT;
@@ -118,6 +123,11 @@ module.exports = {
   ASK_QUEUE_LIMIT,
   ASK_GLOBAL_QUEUE_LIMIT,
   ASK_TYPING_INTERVAL_MS,
+  GEN_MAX_PROMPT_CHARS,
+  GEN_COOLDOWN_MS,
+  GEN_TIMEOUT_MS,
+  GEN_BUSY_TEXT,
+  GEN_OFFLINE_TEXT,
   CHIZE_HIBERNATING,
   CHIZE_HIBERNATION_TEXT,
   ASK_FALLBACK_TEXT,

@@ -8,7 +8,8 @@
 const { EmbedBuilder } = require('discord.js');
 const { PREFIX } = require('../config');
 const { createFirestoreStore } = require('./firestoreStore');
-const { GAME_LABELS, parseTopArg } = require('./rewards');
+const { GAME_KEYS, GAME_LABELS, parseTopArg } = require('./rewards');
+const { summarizeProfile } = require('./profile');
 
 let store;
 let storeResolved = false;
@@ -94,4 +95,117 @@ async function handleTopCommand(message, rawArg, injectedStore = undefined) {
   return true;
 }
 
-module.exports = { awardGameRewards, handleTopCommand };
+const MENTION_PATTERN = /^<@!?(\d{5,25})>$/;
+
+/**
+ * Tangani perintah c!profile dan c!profile @user.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @param {string} rawArg argumen setelah c!profile
+ * @param {object} [injectedStore] store pengganti untuk test
+ * @returns {Promise<boolean>} true bila perintah ditangani
+ */
+async function handleProfileCommand(message, rawArg, injectedStore = undefined) {
+  const arg = String(rawArg ?? '').trim();
+  let target = message.author;
+  let displayName = message.member?.displayName
+    ?? message.author.globalName
+    ?? message.author.username;
+
+  if (arg) {
+    const match = MENTION_PATTERN.exec(arg);
+    if (!match) {
+      await message.reply(
+        `formatnya \`${PREFIX}profile\` atau \`${PREFIX}profile @user\` ya`,
+      ).catch(() => null);
+      return true;
+    }
+    target = message.mentions?.users?.first?.() ?? null;
+    if (!target || target.id !== match[1]) {
+      // Mention tidak ter-resolve (mis. user sudah keluar server).
+      try {
+        target = await message.client.users.fetch(match[1]);
+      } catch {
+        target = null;
+      }
+    }
+    if (!target) {
+      await message.reply('usernya nggak ketemu, coba mention yang bener ya').catch(() => null);
+      return true;
+    }
+    const member = message.mentions?.members?.first?.();
+    displayName = (member && member.id === target.id ? member.displayName : null)
+      ?? target.globalName
+      ?? target.username;
+  }
+
+  if (target.bot) {
+    await message.reply('bot nggak punya profil, dia kan nggak ikut main').catch(() => null);
+    return true;
+  }
+
+  const activeStore = injectedStore === undefined ? getStore() : injectedStore;
+  if (!activeStore) {
+    await message.reply('papan skornya belum aktif, sabar ya, lagi disiapin').catch(() => null);
+    return true;
+  }
+
+  try {
+    const profile = summarizeProfile(
+      await activeStore.getProfile({ guildId: message.guild.id, userId: target.id }),
+    );
+    const { level, totals } = profile;
+    const descriptionParts = [];
+    if (profile.equippedTitle || profile.equippedBadge) {
+      descriptionParts.push(
+        [profile.equippedBadge, profile.equippedTitle].filter(Boolean).join(' '),
+      );
+    }
+    if (!profile.exists || totals.played === 0) {
+      descriptionParts.push('belum pernah main game kompetitif di server ini, yuk mulai biar profilnya keisi');
+    } else if (profile.favoriteLabel) {
+      descriptionParts.push(`⭐ Game favorit: **${profile.favoriteLabel}**`);
+    }
+
+    const embed = new EmbedBuilder()
+      .setColor(0xffd700)
+      .setTitle(`👤 ${displayName}`)
+      .setDescription(descriptionParts.join('\n') || null)
+      .addFields(
+        {
+          name: `Level ${level.level}`,
+          value: `${level.progressBar} ${Math.round(level.progress * 100)}%\n`
+            + `${level.xpTotal} / ${level.nextLevelXp} XP • kurang ${level.xpToNextLevel} XP lagi`,
+        },
+        { name: 'Total XP', value: `**${profile.xpTotal} XP**`, inline: true },
+        { name: 'Coin', value: `🪙 **${profile.coin}**`, inline: true },
+        {
+          name: 'Peringkat server',
+          value: profile.rank ? `**#${profile.rank}**` : 'belum berperingkat',
+          inline: true,
+        },
+        { name: 'Total main', value: `**${totals.played}**`, inline: true },
+        { name: 'Total menang', value: `**${totals.won}**`, inline: true },
+        { name: 'Win rate', value: `**${totals.winRate}%**`, inline: true },
+        ...GAME_KEYS.map((game) => {
+          const stats = profile.games[game];
+          return {
+            name: stats.label,
+            value: stats.played === 0
+              ? 'main 0 • menang 0 • win rate — • 0 XP • skor terbaik —'
+              : `main ${stats.played} • menang ${stats.won} • win rate ${stats.winRate}%`
+                + ` • ${stats.xpEarned} XP • skor terbaik ${stats.bestScore}`,
+          };
+        }),
+      )
+      .setFooter({ text: `Statistik game di server ini • ${PREFIX}top buat papan skor` });
+    const avatarUrl = target.displayAvatarURL?.();
+    if (avatarUrl) embed.setThumbnail(avatarUrl);
+    await message.reply({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);
+  } catch (error) {
+    console.error('Gagal membaca profil pemain:', error.code ?? error.name ?? 'Error');
+    await message.reply('profilnya lagi nggak bisa dibuka, coba lagi nanti ya').catch(() => null);
+  }
+  return true;
+}
+
+module.exports = { awardGameRewards, handleTopCommand, handleProfileCommand };

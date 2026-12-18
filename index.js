@@ -31,7 +31,7 @@ const {
   handleInteraction: handleTodInteraction,
 } = require('./src/games/truthOrDare');
 const { ACTION_NAMES, handleAction } = require('./src/actions');
-const { handleTopCommand } = require('./src/leaderboard');
+const { handleTopCommand, handleProfileCommand } = require('./src/leaderboard');
 
 // Kode Discord untuk interaksi yang sudah kedaluwarsa atau sudah dijawab.
 const STALE_INTERACTION_CODES = new Set([10062, 40060]);
@@ -62,6 +62,10 @@ client.on('messageCreate', async (message) => {
     const content = message.content.trim();
     if (content === `${PREFIX}top` || content.startsWith(`${PREFIX}top `)) {
       await handleTopCommand(message, content.slice(`${PREFIX}top`.length));
+      return;
+    }
+    if (content === `${PREFIX}profile` || content.startsWith(`${PREFIX}profile `)) {
+      await handleProfileCommand(message, content.slice(`${PREFIX}profile`.length));
       return;
     }
     if (content === `${PREFIX}ta stop`) {

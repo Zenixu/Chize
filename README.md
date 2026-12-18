@@ -50,6 +50,7 @@ hanya di RAM sesi dan tidak pernah menulis file.
 - `c!help ask` — detail obrolan Chize.
 - `c!gen <prompt>` — buat gambar dari prompt (butuh `GEN_IMAGE_URL` dan `GEN_IMAGE_TOKEN`).
 - `c!top` — papan skor XP total per server; `c!top sk|trivia|tk|ta` untuk per game. Menang game memberi XP permanen dan coin (butuh kredensial Firebase di `.env`, lihat `.env.example`).
+- `c!profile` / `c!profile @user` — profil pemain: level, XP, coin, peringkat server, dan statistik menang/main per game.
 - `c!join` — masuk voice channel dan aktifkan ngobrol suara.
 - `c!leave` — keluar voice channel.
 - `c!kbbi <kata>` — tanya arti kata; balasan `tidak ada dalam KBBI` bila kata tidak dikenal.

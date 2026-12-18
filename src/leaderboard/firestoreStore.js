@@ -203,7 +203,72 @@ function createFirestoreStore(options = {}) {
     }));
   }
 
-  return { awardRewards, getTop };
+  /**
+   * Ambil profil satu pemain di satu server: dokumen pemain, statistik
+   * per game, dan peringkat XP totalnya. Pemain yang belum punya data
+   * dikembalikan sebagai profil kosong (exists false, rank null),
+   * bukan error.
+   * @param {object} input guildId dan userId
+   * @returns {Promise<object>} data profil mentah untuk summarizeProfile
+   */
+  async function getProfile({ guildId, userId }) {
+    assertDiscordId(guildId, 'guildId');
+    assertDiscordId(userId, 'userId');
+    const playersRef = db.collection('guilds').doc(guildId).collection('players');
+    const playerRef = playersRef.doc(userId);
+    const [playerSnap, statsSnap] = await Promise.all([
+      playerRef.get(),
+      playerRef.collection('gameStats').get(),
+    ]);
+
+    const games = {};
+    for (const doc of statsSnap.docs) {
+      if (!GAME_KEYS.includes(doc.id)) continue;
+      const data = doc.data() ?? {};
+      games[doc.id] = {
+        played: data.played ?? 0,
+        won: data.won ?? 0,
+        xpEarned: data.xpEarned ?? 0,
+        bestScore: data.bestScore ?? 0,
+      };
+    }
+
+    if (!playerSnap.exists) {
+      return {
+        exists: false, xpTotal: 0, coin: 0, rank: null,
+        equippedTitle: null, equippedBadge: null, games,
+      };
+    }
+
+    const player = playerSnap.data() ?? {};
+    const xpTotal = Math.max(0, Math.floor(Number(player.xpTotal) || 0));
+    // Peringkat = jumlah pemain dengan XP lebih besar + 1. Pemain dengan
+    // XP sama berbagi peringkat yang sama. Pakai count aggregation bila
+    // tersedia supaya tidak membaca semua dokumen pemain.
+    const aboveQuery = playersRef.where('xpTotal', '>', xpTotal);
+    let above = 0;
+    if (typeof aboveQuery.count === 'function') {
+      const countSnap = await aboveQuery.count().get();
+      above = countSnap.data().count ?? 0;
+    } else {
+      const aboveSnap = await aboveQuery.get();
+      above = aboveSnap.size ?? aboveSnap.docs?.length ?? 0;
+    }
+
+    return {
+      exists: true,
+      xpTotal,
+      coin: Math.max(0, Math.floor(Number(player.coin) || 0)),
+      rank: above + 1,
+      // Tempat gelar/badge dari shop nanti (issue #5); belum ada yang
+      // menulis field ini, jadi biasanya null.
+      equippedTitle: typeof player.equippedTitle === 'string' ? player.equippedTitle : null,
+      equippedBadge: typeof player.equippedBadge === 'string' ? player.equippedBadge : null,
+      games,
+    };
+  }
+
+  return { awardRewards, getTop, getProfile };
 }
 
 module.exports = { createFirestoreStore, readServiceAccount, validateAwardInput, TOP_LIMIT };

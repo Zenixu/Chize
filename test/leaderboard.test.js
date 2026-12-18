@@ -9,7 +9,10 @@ const {
   createSessionId,
 } = require('../src/leaderboard/rewards');
 const { createFirestoreStore, validateAwardInput } = require('../src/leaderboard/firestoreStore');
-const { awardGameRewards, handleTopCommand } = require('../src/leaderboard');
+const { awardGameRewards, handleTopCommand, handleProfileCommand } = require('../src/leaderboard');
+const {
+  levelForXp, winRate, favoriteGame, normalizeGameStats, summarizeProfile,
+} = require('../src/leaderboard/profile');
 
 const A = '111111111111111111';
 const B = '222222222222222222';
@@ -21,6 +24,7 @@ function createFakeStore() {
   const results = new Set();
   const players = new Map();
   const gameXp = new Map();
+  const stats = new Map();
   return {
     players,
     async awardRewards({ guildId, sessionId, game, entries }) {
@@ -40,6 +44,12 @@ function createFakeStore() {
         players.set(entry.userId, player);
         const gk = `${game}_${entry.userId}`;
         gameXp.set(gk, (gameXp.get(gk) ?? 0) + entry.xp);
+        const stat = stats.get(gk) ?? { played: 0, won: 0, xpEarned: 0, bestScore: 0 };
+        stat.played += 1;
+        stat.won += entry.won ? 1 : 0;
+        stat.xpEarned += entry.xp;
+        stat.bestScore = Math.max(stat.bestScore, entry.score);
+        stats.set(gk, stat);
         awarded.push(entry.userId);
       }
       return { awarded, skipped };
@@ -54,6 +64,30 @@ function createFakeStore() {
         .filter(([key]) => key.startsWith(`${game}_`))
         .map(([key, xp]) => ({ userId: key.slice(game.length + 1), xp, coin: null }))
         .sort((a, b) => b.xp - a.xp).slice(0, 10);
+    },
+    async getProfile({ userId }) {
+      const games = {};
+      for (const game of ['sk', 'trivia', 'tk', 'ta']) {
+        const stat = stats.get(`${game}_${userId}`);
+        if (stat) games[game] = { ...stat };
+      }
+      const player = players.get(userId);
+      if (!player) {
+        return {
+          exists: false, xpTotal: 0, coin: 0, rank: null,
+          equippedTitle: null, equippedBadge: null, games,
+        };
+      }
+      const above = [...players.values()].filter((p) => p.xpTotal > player.xpTotal).length;
+      return {
+        exists: true,
+        xpTotal: player.xpTotal,
+        coin: player.coin,
+        rank: above + 1,
+        equippedTitle: player.equippedTitle ?? null,
+        equippedBadge: player.equippedBadge ?? null,
+        games,
+      };
     },
   };
 }
@@ -270,4 +304,195 @@ test('c!top menampilkan peringkat dari store', async () => {
   const embed = msg.replies[0].embeds[0];
   assert.match(embed.data.description, new RegExp(`1\\. <@${A}> — \\*\\*50 XP\\*\\*`));
   assert.match(embed.data.description, new RegExp(`2\\. <@${B}> — \\*\\*10 XP\\*\\*`));
+});
+
+test('level dari XP: 0 XP level 1, ambang level berikutnya kuadrat', () => {
+  const zero = levelForXp(0);
+  assert.equal(zero.level, 1);
+  assert.equal(zero.progress, 0);
+  assert.equal(zero.nextLevelXp, 100);
+  assert.equal(zero.xpToNextLevel, 100);
+  assert.equal(zero.progressBar, '▱'.repeat(10));
+
+  assert.equal(levelForXp(99).level, 1);
+  assert.equal(levelForXp(100).level, 2);
+  assert.equal(levelForXp(399).level, 2);
+  assert.equal(levelForXp(400).level, 3);
+
+  const halfway = levelForXp(250); // level 2: 100..400, tepat tengah
+  assert.equal(halfway.level, 2);
+  assert.equal(halfway.progress, 0.5);
+  assert.equal(halfway.progressBar, '▰'.repeat(5) + '▱'.repeat(5));
+  assert.equal(halfway.xpToNextLevel, 150);
+
+  // Input aneh tidak menghasilkan progress negatif atau di atas 100%.
+  assert.equal(levelForXp(-50).level, 1);
+  assert.equal(levelForXp(undefined).xpTotal, 0);
+  assert.ok(levelForXp(10 ** 9).progress <= 1);
+});
+
+test('win rate dan game favorit', () => {
+  assert.equal(winRate(0, 0), 0);
+  assert.equal(winRate(1, 4), 25);
+  assert.equal(winRate(2, 3), 67);
+  assert.equal(winRate(5, 5), 100);
+
+  const games = normalizeGameStats({
+    sk: { played: 4, won: 1, xpEarned: 80, bestScore: 150 },
+    trivia: { played: 2, won: 2, xpEarned: 80, bestScore: 45 },
+  });
+  // XP seri: yang lebih sering main jadi favorit.
+  assert.equal(favoriteGame(games), 'sk');
+  assert.equal(favoriteGame(normalizeGameStats({})), null);
+  // Game yang belum dimainkan tetap ada dengan nilai 0.
+  assert.deepEqual(games.tk, { played: 0, won: 0, xpEarned: 0, bestScore: 0 });
+});
+
+test('ringkasan profil kosong ramah, bukan error', () => {
+  const summary = summarizeProfile(null);
+  assert.equal(summary.exists, false);
+  assert.equal(summary.level.level, 1);
+  assert.equal(summary.xpTotal, 0);
+  assert.equal(summary.coin, 0);
+  assert.equal(summary.rank, null);
+  assert.equal(summary.totals.played, 0);
+  assert.equal(summary.favoriteGame, null);
+  assert.equal(summary.equippedTitle, null);
+});
+
+function fakeProfileMessage({ author, mentioned = null } = {}) {
+  const replies = [];
+  const sender = author ?? {
+    id: A, bot: false, username: 'zennn', globalName: 'Zennn',
+    displayAvatarURL: () => 'https://cdn.example/avatar.png',
+  };
+  return {
+    guild: { id: GUILD },
+    author: sender,
+    member: { displayName: sender.globalName ?? sender.username },
+    mentions: {
+      users: { first: () => mentioned },
+      members: { first: () => (mentioned ? { id: mentioned.id, displayName: mentioned.globalName } : null) },
+    },
+    reply: async (payload) => { replies.push(payload); },
+    replies,
+  };
+}
+
+test('c!profile menampilkan level, XP, coin, peringkat, dan rincian game', async () => {
+  const store = createFakeStore();
+  await awardGameRewards({
+    guildId: GUILD,
+    sessionId: createSessionId(GUILD, 'sk'),
+    game: 'sk',
+    entries: sambungKataRewards({
+      playerIds: [A, B], points: { [A]: 150, [B]: 87 },
+      winnerId: A, botEnabled: false, completed: true,
+    }),
+  }, store);
+  await awardGameRewards({
+    guildId: GUILD,
+    sessionId: createSessionId(GUILD, 'ta'),
+    game: 'ta',
+    entries: tebakAngkaRewards({ playerIds: [A, B], winnerId: B, guesses: 4, completed: true }),
+  }, store);
+
+  const msg = fakeProfileMessage();
+  assert.equal(await handleProfileCommand(msg, '', store), true);
+  const embed = msg.replies[0].embeds[0];
+  assert.equal(msg.replies[0].allowedMentions.parse.length, 0);
+  assert.match(embed.data.title, /Zennn/);
+  assert.equal(embed.data.thumbnail.url, 'https://cdn.example/avatar.png');
+  const fields = Object.fromEntries(embed.data.fields.map((f) => [f.name, f.value]));
+  assert.match(fields['Level 1'], /50 \/ 100 XP/);
+  assert.equal(fields['Total XP'], '**50 XP**');
+  assert.match(fields.Coin, /30/);
+  // B punya XP lebih banyak (8 + 48), jadi A peringkat 2.
+  assert.equal(fields['Peringkat server'], '**#2**');
+  assert.equal(fields['Total main'], '**2**');
+  assert.equal(fields['Total menang'], '**1**');
+  assert.equal(fields['Win rate'], '**50%**');
+  assert.match(fields['Sambung Kata'], /main 1 • menang 1 • win rate 100% • 50 XP • skor terbaik 150/);
+  assert.match(fields.Trivia, /main 0 • menang 0 • win rate — • 0 XP • skor terbaik —/);
+  assert.match(embed.data.description, /Game favorit: \*\*Sambung Kata\*\*/);
+});
+
+test('c!profile @user menampilkan profil yang di-mention', async () => {
+  const store = createFakeStore();
+  const other = {
+    id: B, bot: false, username: 'teman', globalName: 'Teman',
+    displayAvatarURL: () => 'https://cdn.example/teman.png',
+  };
+  const msg = fakeProfileMessage({ mentioned: other });
+  await handleProfileCommand(msg, `<@${B}>`, store);
+  const embed = msg.replies[0].embeds[0];
+  assert.match(embed.data.title, /Teman/);
+  // Belum punya data: profil kosong yang ramah.
+  assert.match(embed.data.description, /belum pernah main/);
+  const fields = Object.fromEntries(embed.data.fields.map((f) => [f.name, f.value]));
+  assert.equal(fields['Peringkat server'], 'belum berperingkat');
+  assert.equal(fields['Total XP'], '**0 XP**');
+});
+
+test('c!profile menolak bot dan argumen tidak dikenal', async () => {
+  const store = createFakeStore();
+  const botUser = { id: B, bot: true, username: 'botlain', globalName: 'BotLain' };
+  const botMsg = fakeProfileMessage({ mentioned: botUser });
+  await handleProfileCommand(botMsg, `<@${B}>`, store);
+  assert.match(botMsg.replies[0], /bot nggak punya profil/);
+
+  const badMsg = fakeProfileMessage();
+  await handleProfileCommand(badMsg, 'bukan-mention', store);
+  assert.match(badMsg.replies[0], /c!profile @user/);
+
+  const extraMsg = fakeProfileMessage({
+    mentioned: { id: B, bot: false, username: 'teman', globalName: 'Teman' },
+  });
+  await handleProfileCommand(extraMsg, `<@${B}> ekstra`, store);
+  assert.match(extraMsg.replies[0], /formatnya/);
+});
+
+test('c!profile saat papan skor nonaktif membalas santai', async () => {
+  const msg = fakeProfileMessage();
+  assert.equal(await handleProfileCommand(msg, '', null), true);
+  assert.match(msg.replies[0], /belum aktif/);
+});
+
+test('getProfile Firestore: dokumen, statistik, peringkat count, gelar/badge', async () => {
+  const playerData = {
+    xpTotal: 250, coin: 75, equippedTitle: 'Raja Sambung Kata', equippedBadge: '🏆',
+  };
+  const statsDocs = [
+    { id: 'sk', data: () => ({ played: 4, won: 2, xpEarned: 150, bestScore: 150 }) },
+    { id: 'ship', data: () => ({ played: 9, won: 9, xpEarned: 999, bestScore: 100 }) },
+  ];
+  const db = {
+    collection: () => ({
+      doc: () => ({
+        collection: () => ({
+          doc: () => ({
+            get: async () => ({ exists: true, data: () => playerData }),
+            collection: () => ({ get: async () => ({ docs: statsDocs }) }),
+          }),
+          where: (field, op, value) => {
+            assert.equal(field, 'xpTotal');
+            assert.equal(op, '>');
+            assert.equal(value, 250);
+            return { count: () => ({ get: async () => ({ data: () => ({ count: 2 }) }) }) };
+          },
+        }),
+      }),
+    }),
+  };
+  const store = createFirestoreStore({ db });
+  const profile = await store.getProfile({ guildId: GUILD, userId: A });
+  assert.equal(profile.exists, true);
+  assert.equal(profile.xpTotal, 250);
+  assert.equal(profile.coin, 75);
+  assert.equal(profile.rank, 3);
+  assert.equal(profile.equippedTitle, 'Raja Sambung Kata');
+  assert.deepEqual(profile.games.sk, { played: 4, won: 2, xpEarned: 150, bestScore: 150 });
+  assert.equal(profile.games.ship, undefined);
+
+  await assert.rejects(() => store.getProfile({ guildId: GUILD, userId: 'bukan-angka' }));
 });

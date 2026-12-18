@@ -527,3 +527,65 @@ test('barge-in saat sintesis membatalkan playback', async () => {
   assert.equal(voice.player.played.length, 0);
   session.close();
 });
+
+const { elevenLabsConfig, synthesizeElevenLabsStream, _cache } = require('../src/voice/tts-elevenlabs');
+const { synthesizeAudio } = require('../src/voice/tts');
+
+test('ElevenLabs nonaktif tanpa API key atau voice ID', () => {
+  assert.equal(elevenLabsConfig({ apiKey: '', voiceId: 'voice12345' }), null);
+  assert.equal(elevenLabsConfig({ apiKey: 'k', voiceId: '' }), null);
+  assert.equal(elevenLabsConfig({ apiKey: 'k', voiceId: '../jahat' }), null);
+  assert.ok(elevenLabsConfig({ apiKey: 'k', voiceId: 'voice12345' }));
+});
+
+test('ElevenLabs sukses dan cache hit tidak memanggil API lagi', async () => {
+  _cache.clear();
+  let calls = 0;
+  const fetchStub = async (url, options) => {
+    calls += 1;
+    assert.match(url, /api\.elevenlabs\.io\/v1\/text-to-speech\/voice12345/);
+    assert.equal(options.headers['xi-api-key'], 'kunci-rahasia');
+    return { ok: true, status: 200, arrayBuffer: async () => Buffer.from('mp3data') };
+  };
+  const deps = { apiKey: 'kunci-rahasia', voiceId: 'voice12345', fetch: fetchStub };
+  const first = await synthesizeElevenLabsStream('halo chize', deps);
+  assert.equal(first.inputType, 'arbitrary');
+  const second = await synthesizeElevenLabsStream('halo chize', deps);
+  assert.equal(second.inputType, 'arbitrary');
+  assert.equal(calls, 1);
+});
+
+test('ElevenLabs gagal tidak membocorkan API key di error', async () => {
+  _cache.clear();
+  const deps = {
+    apiKey: 'kunci-rahasia', voiceId: 'voice12345',
+    fetch: async () => ({ ok: false, status: 401, arrayBuffer: async () => Buffer.alloc(0) }),
+  };
+  await assert.rejects(() => synthesizeElevenLabsStream('halo', deps), (error) => {
+    assert.match(error.message, /HTTP 401/);
+    assert.doesNotMatch(error.message, /kunci-rahasia/);
+    return true;
+  });
+});
+
+test('synthesizeAudio fallback ke Edge saat ElevenLabs gagal', async () => {
+  _cache.clear();
+  const warnings = [];
+  const result = await synthesizeAudio('halo', {
+    provider: 'edge',
+    log: { warn: (msg) => warnings.push(msg) },
+    elevenLabsDeps: {
+      apiKey: 'kunci-rahasia', voiceId: 'voice12345',
+      fetch: async () => ({ ok: false, status: 429, arrayBuffer: async () => Buffer.alloc(0) }),
+    },
+    edgeDeps: {
+      client: {
+        setMetadata: async () => {},
+        toStream: async () => ({ audioStream: require('node:stream').Readable.from([Buffer.from('edge')]) }),
+      },
+    },
+  });
+  assert.equal(result.inputType, 'arbitrary');
+  assert.equal(warnings.length, 1);
+  assert.doesNotMatch(warnings[0], /kunci-rahasia/);
+});

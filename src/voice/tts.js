@@ -7,6 +7,7 @@ const {
 } = require('../config');
 const { parseWavPcm, resamplePcm } = require('./audio');
 const { synthesizeEdgeStream } = require('./tts-edge');
+const { elevenLabsConfig, synthesizeElevenLabsStream } = require('./tts-elevenlabs');
 
 /**
  * Jalankan proses Piper dengan teks di stdin dan WAV di stdout.
@@ -82,10 +83,36 @@ async function synthesizePcm(text, deps = {}) {
  */
 async function synthesizeAudio(text, deps = {}) {
   const provider = deps.provider || process.env.VOICE_TTS_PROVIDER || VOICE_TTS_PROVIDER;
-  if (provider === 'edge') return synthesizeEdgeStream(text, deps.edgeDeps ?? {});
-  if (provider !== 'piper') throw new Error(`Provider TTS tidak dikenal: ${provider}`);
-  const pcm = await synthesizePcm(text, deps.piperDeps ?? {});
-  return { stream: Readable.from([pcm]), inputType: 'raw' };
+  if (provider === 'piper') {
+    const pcm = await synthesizePcm(text, deps.piperDeps ?? {});
+    return { stream: Readable.from([pcm]), inputType: 'raw' };
+  }
+  if (provider !== 'edge' && provider !== 'elevenlabs') {
+    throw new Error(`Provider TTS tidak dikenal: ${provider}`);
+  }
+  // ElevenLabs dulu bila terkonfigurasi; gagal/kuota habis jatuh ke Edge,
+  // lalu Piper bila terpasang. Kegagalan satu provider tidak menggagalkan voice.
+  const log = deps.log ?? console;
+  if (elevenLabsConfig(deps.elevenLabsDeps ?? {})) {
+    try {
+      return await synthesizeElevenLabsStream(text, deps.elevenLabsDeps ?? {});
+    } catch (error) {
+      log.warn?.(`[voice] ElevenLabs gagal, fallback Edge: ${error.message}`);
+    }
+  } else if (provider === 'elevenlabs') {
+    log.warn?.('[voice] ElevenLabs belum terkonfigurasi, fallback Edge');
+  }
+  try {
+    return await synthesizeEdgeStream(text, deps.edgeDeps ?? {});
+  } catch (edgeError) {
+    const piperDeps = deps.piperDeps ?? {};
+    if (!(piperDeps.bin ?? process.env.VOICE_PIPER_BIN) || !(piperDeps.model ?? process.env.VOICE_PIPER_MODEL)) {
+      throw edgeError;
+    }
+    log.warn?.(`[voice] Edge gagal, fallback Piper: ${edgeError.message}`);
+    const pcm = await synthesizePcm(text, piperDeps);
+    return { stream: Readable.from([pcm]), inputType: 'raw' };
+  }
 }
 
 module.exports = { spawnPiper, splitSentences, synthesizePcm, synthesizeAudio };

@@ -41,7 +41,7 @@ function sendMenu(message) {
       {
         name: '🎙️ Voice',
         value: [
-          `\`${PREFIX}join\` — masuk voice dan ngobrol suara`,
+          `\`${PREFIX}join\` — masuk voice dan ngobrol suara sama Chize yang suaranya sekarang lebih halus`,
           `\`${PREFIX}leave\` — keluar voice`,
         ].join('\n'),
       },
@@ -84,6 +84,7 @@ function sendHelp(message, topic) {
   if (topic === 'ship') return sendShipHelp(message);
   if (topic === 'tod') return sendTodHelp(message);
   if (topic === 'ask') return sendAskHelp(message);
+  if (topic === 'voice') return sendVoiceHelp(message);
 
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
@@ -99,6 +100,7 @@ function sendHelp(message, topic) {
         `\`${PREFIX}help sk\`, \`${PREFIX}help trivia\`, \`${PREFIX}help tk\``,
         `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\``,
         `\`${PREFIX}help ask\` — ngobrol sama Chize`,
+        `\`${PREFIX}help voice\` — ngobrol suara sama Chize`,
       ].join('\n') },
     );
 
@@ -304,9 +306,27 @@ const UPDATE_NOTES = [
   `\`${PREFIX}top\` — selesai main minigame sekarang langsung kelihatan hadiah XP & coin yang kamu dapat, lengkap dengan total dan penanda naik level. Lobby tiap game juga menampilkan ringkasan hadiahnya sebelum main.`,
   `Menang game sekarang dapat XP dan coin. XP buat peringkat, coin nanti buat belanja di shop.`,
   `\`${PREFIX}gen <prompt>\` — Chize bisa membuat gambar dari prompt.`,
-  `\`${PREFIX}join\` — ngobrol suara sama Chize di voice channel, \`${PREFIX}leave\` buat keluar.`,
+  `\`${PREFIX}join\` — ngobrol suara sama Chize di voice channel, sekarang suaranya lebih halus dan smooth, \`${PREFIX}leave\` buat keluar.`,
   `\`${PREFIX}ask\` — Chize sekarang lebih nyambung dan santai kayak teman nongkrong.`,
 ];
+
+
+/**
+ * Kirim detail ngobrol suara.
+ * @param {import('discord.js').Message} message pesan pemicu
+ * @returns {Promise<import('discord.js').Message>} balasan embed
+ */
+function sendVoiceHelp(message) {
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`${PREFIX}help voice — Ngobrol Suara`)
+    .setDescription([
+      `\`${PREFIX}join\` — Chize masuk voice channel dan ngobrol suara sama kamu.`,
+      `\`${PREFIX}leave\` — Chize keluar dari voice channel.`,
+      'Suara Chize sekarang lebih halus dan smooth. Ngomong aja santai, Chize dengar dan jawab lewat suara.',
+    ].join('\n'));
+  return message.reply({ embeds: [embed] });
+}
 
 /**
  * Kirim informasi bot dan kontak pembuat.
@@ -358,5 +378,6 @@ module.exports = {
   sendTodHelp,
   sendAskHelp,
   sendInformation,
+  sendVoiceHelp,
   sendUpdateInfo,
 };

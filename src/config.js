@@ -113,6 +113,14 @@ const VOICE_TTS_VOICE = 'id-ID-GadisNeural';
 const VOICE_TTS_RATE = 1.03;
 const VOICE_TTS_PITCH = '+12Hz';
 const VOICE_TTS_VOLUME = '+0%';
+// ElevenLabs aktif hanya bila ELEVENLABS_API_KEY + ELEVENLABS_VOICE_ID terisi di env.
+// Default flash: model latensi rendah ElevenLabs yang mendukung banyak bahasa
+// termasuk Indonesia menurut dokumentasi mereka; ganti lewat ELEVENLABS_MODEL_ID
+// (mis. eleven_multilingual_v2) bila hasil Indonesianya kurang bagus.
+const ELEVENLABS_MODEL_ID = 'eleven_flash_v2_5';
+const ELEVENLABS_TIMEOUT_MS = 8000;
+const ELEVENLABS_MAX_CHARS = 600;
+const ELEVENLABS_CACHE_MAX = 50;
 const VOICE_DEFAULT_SYSTEM_PROMPT = [
   CHIZE_PERSONA_CORE,
   'Kamu sedang di voice Discord, sedang mendengar, dan bisa menjawab lewat suara. Jangan pernah bilang kamu cuma bisa baca atau nonton.',
@@ -181,5 +189,9 @@ module.exports = {
   VOICE_TTS_RATE,
   VOICE_TTS_PITCH,
   VOICE_TTS_VOLUME,
+  ELEVENLABS_MODEL_ID,
+  ELEVENLABS_TIMEOUT_MS,
+  ELEVENLABS_MAX_CHARS,
+  ELEVENLABS_CACHE_MAX,
   VOICE_DEFAULT_SYSTEM_PROMPT,
 };

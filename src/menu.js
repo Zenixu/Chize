@@ -121,6 +121,7 @@ function sendSkHelp(message) {
         'di lobby klik **Tambah Chize** untuk lawan bot',
         'di lobby klik **Bahasa** untuk ganti Indonesia / Inggris',
         `\`${PREFIX}sk stop\` — hentikan game (host; lobby basi ≥2 menit boleh siapa pun)`,
+        '🎁 Hadiah: pemenang +50 XP & +30 coin (lawan bot separuh), peserta lain XP dari poin akhir ÷10. Hadiahnya tampil di akhir game.',
       ].join('\n'),
     })
     .setFooter({ text: 'Awalan berikutnya = suku kata terakhir kata sebelumnya (KBBI atau English).' });
@@ -171,6 +172,7 @@ function sendTriviaHelp(message) {
           'Skor: 15 → 10 → 5 → 0. Maksimal 45 detik per soal.',
           'Jawab dengan mengetik kata di chat.',
           'Kata berspasi boleh dijawab penuh atau salah satu bagian nama.',
+          '🎁 Hadiah: jawaban benar +3–10 XP tergantung kecepatan, juara sesi bonus +20 XP & +20 coin. Hadiahnya tampil di akhir game.',
         ].join('\n'),
       },
     );
@@ -196,6 +198,7 @@ function sendCharacterHelp(message) {
         'Skip ronde pakai tombol; semua pemain aktif harus setuju.',
         'Typos satu huruf pada satu token nama diterima.',
         'Jawaban benar pertama dapat 1 poin. Sumber data: AniList.',
+        '🎁 Hadiah: +10 XP per jawaban benar, juara sesi bonus +20 XP & +20 coin. Hadiahnya tampil di akhir game.',
       ].join('\n'),
     });
   return message.reply({ embeds: [embed] });
@@ -218,6 +221,7 @@ function sendTebakAngkaHelp(message) {
         'Tebak angka di chat bergiliran. Tebakan salah menyempitkan rentang.',
         'Tidak ada batas waktu.',
         `\`${PREFIX}ta stop\` — hentikan game (host; lobby basi ≥2 menit boleh siapa pun)`,
+        '🎁 Hadiah: pemenang +30–50 XP & +20–30 coin, makin sedikit tebakan makin besar. Hadiahnya tampil di akhir game.',
       ].join('\n'),
     });
   return message.reply({ embeds: [embed] });
@@ -297,6 +301,7 @@ function sendAskHelp(message) {
 const UPDATE_NOTES = [
   `\`${PREFIX}top\` — papan skor XP dan coin per server; \`${PREFIX}top sk\`, \`${PREFIX}top trivia\`, \`${PREFIX}top tk\`, \`${PREFIX}top ta\` buat peringkat per game.`,
   `\`${PREFIX}profile\` — lihat level, XP, coin, peringkat, dan statistik menang tiap game.`,
+  `\`${PREFIX}top\` — selesai main minigame sekarang langsung kelihatan hadiah XP & coin yang kamu dapat, lengkap dengan total dan penanda naik level. Lobby tiap game juga menampilkan ringkasan hadiahnya sebelum main.`,
   `Menang game sekarang dapat XP dan coin. XP buat peringkat, coin nanti buat belanja di shop.`,
   `\`${PREFIX}gen <prompt>\` — Chize bisa membuat gambar dari prompt.`,
   `\`${PREFIX}join\` — ngobrol suara sama Chize di voice channel, \`${PREFIX}leave\` buat keluar.`,

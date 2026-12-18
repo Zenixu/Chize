@@ -782,6 +782,9 @@ function initMusic(discordClient) {
     { name: 'local', url: `${host}:${port}`, auth: password, secure: false },
   ], shoukakuOptions);
 
+  shoukaku.on('ready', (name) => {
+    console.log(`Lavalink node ${name} terhubung.`);
+  });
   shoukaku.on('error', (name, error) => {
     console.error(`Lavalink ${name}:`, error?.message ?? error);
   });

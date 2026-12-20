@@ -206,3 +206,13 @@ test('authorization: pemilik sesi boleh skip/ganti, user lain tidak', () => {
   assert.equal(canControlTrack({ sessionOwnerId: 'owner' }, 'user-b', track), false);
   assert.equal(canControlTrack({ sessionOwnerId: 'owner' }, 'user-a', track), true);
 });
+
+test('buildHistoryEmbed: gaya queue dengan dropdown replay', () => {
+  const { buildHistoryEmbed, buildHistoryControls } = require('../src/music/embed');
+  const tracks = [{ info: { title: 'Lagu A', author: 'Artis', length: 180000, requester: '123' } }];
+  const embed = buildHistoryEmbed({ guildName: 'Gaming Zenter', tracks }).toJSON();
+  assert.match(embed.title, /History — Gaming Zenter/);
+  assert.match(embed.description, /Lagu A/);
+  const rows = buildHistoryControls(tracks).map((row) => row.toJSON().components.map((c) => c.custom_id));
+  assert.deepEqual(rows, [['music_history_pick'], ['music_close']]);
+});

@@ -6,7 +6,7 @@ const {
   getTextChannel, sendTemporaryToChannel, lyricsPayload, queuePayload, touchQueueMessage,
 } = require('../shared');
 const { shouldSkipTrack, canControlTrack } = require('../authorization');
-const { promoteTrack, addTracks, advance, shuffleQueue } = require('../queue');
+const { promoteTrack, addTracks, advance, shuffleQueue, recentHistory } = require('../queue');
 const { trackInfo } = require('../embed');
 const {
   clearLeaveTimers, playCurrent, updateNowPlaying, playNext,
@@ -90,6 +90,30 @@ async function handleMusicInteraction(interaction) {
       await interaction.message.delete().catch(() => null);
       if (state.queueMessage?.id === interaction.message.id) state.queueMessage = null;
       if (state.controlMessage?.id === interaction.message.id) state.controlMessage = null;
+      return;
+    }
+    if (interaction.customId === 'music_history_pick') {
+      const recent = recentHistory(state.queue, 10);
+      const track = recent[Number(interaction.values?.[0])];
+      if (!track) {
+        await interaction.reply({ content: texts.invalidHistoryNumber, flags: MessageFlags.Ephemeral }).catch(() => null);
+        return;
+      }
+      if (!player) {
+        await interaction.reply({ content: texts.historyNeedsPlayer, flags: MessageFlags.Ephemeral }).catch(() => null);
+        return;
+      }
+      await interaction.deferUpdate().catch(() => null);
+      await interaction.message.delete().catch(() => null);
+      track.info ??= {};
+      track.info.requester = interaction.user.id;
+      state.queue.tracks.unshift(track);
+      if (!state.queue.current) {
+        advance(state.queue);
+        await playCurrent(guildId);
+        await updateNowPlaying(guildId);
+      }
+      await sendTemporaryToChannel(guildId, texts.historyQueued(trackInfo(track).title));
       return;
     }
     if (interaction.customId === 'music_promote') {

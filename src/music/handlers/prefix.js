@@ -9,7 +9,7 @@ const { parseSleepDuration, parseSeekPosition } = require('./slash');
 const {
   promoteTrack, removeTrack, clearUpcomingTracks, advance, shuffleQueue, recentHistory,
 } = require('../queue');
-const { trackInfo } = require('../embed');
+const { trackInfo, buildHistoryEmbed, buildHistoryControls } = require('../embed');
 const {
   playCurrent, updateNowPlaying, playNext, fillAutoplayQueue,
   attachPlayerEvents, stopMusic,
@@ -217,13 +217,17 @@ async function handleMusicCommand(message, command, args) {
           await message.reply(texts.historyQueued(trackInfo(track).title));
           return;
         }
-        const lines = recent.map((track, index) => {
-          const info = trackInfo(track);
-          return `**${index + 1}.** ${info.title} — ${info.author}`;
-        });
-        await message.reply(
-          texts.historyList(lines),
-        );
+        const historyMessage = await message.reply({
+          embeds: [buildHistoryEmbed({
+            guildName: message.guild?.name ?? 'Chize',
+            tracks: recent,
+          })],
+          components: buildHistoryControls(recent),
+        }).catch(() => null);
+        if (historyMessage?.delete) {
+          const timer = setTimeout(() => historyMessage.delete().catch(() => null), 60000);
+          timer.unref?.();
+        }
         break;
       }
       case 'sleep': {

@@ -49,7 +49,6 @@ module.exports = {
   invalidHistoryNumber: '❌ Invalid history number. Check `/history`.',
   historyNeedsPlayer: '❌ Play a track first, then history can be replayed.',
   historyQueued: (title) => `🎵 ${title} added to the front of the queue.`,
-  historyList: (lines) => `🕘 **Track history** (newest first)\n${lines.join('\n')}\nReplay with \`c!history <number>\` or \`/history number:<number>\`.`,
   seekUsage: '❌ Unknown seek format. Use `c!seek 1:30` or `c!seek 90`.',
   seekTooFar: '❌ Seek position is beyond the track duration.',
 };

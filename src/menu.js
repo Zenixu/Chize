@@ -310,6 +310,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `Tampilan \`/history\` sekarang embed seperti queue, lengkap dengan dropdown buat memutar ulang lagu dan hilang sendiri setelah 1 menit.`,
   `Aturan musik: semua orang bisa menambahkan lagu, tapi skip/ganti lagu hanya bisa pemilik sesi (yang memasukkan Chize ke voice) atau requester lagu itu sendiri.`,
   `Embed queue dan hasil pencarian sekarang hilang sendiri setelah 1 menit tanpa interaksi, dan hasil pencarian langsung hilang setelah lagu dipilih.`,
   `Music UI is now fully in English: Now Playing, Queue, Search results, Lyrics, and every music reply. The music code was also reorganized into tidy modules (player, queue, embeds, handlers) so it can move to its own bot someday.`,

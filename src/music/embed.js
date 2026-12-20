@@ -187,6 +187,48 @@ function buildQueueControls(page) {
   return [new ActionRowBuilder().addComponents(select), buttons];
 }
 
+/**
+ * Embed riwayat lagu, gaya sama dengan queue.
+ * @param {object} options opsi embed
+ * @returns {EmbedBuilder} embed history
+ */
+function buildHistoryEmbed({ guildName, tracks }) {
+  const lines = tracks.map((track, index) => {
+    const info = trackInfo(track);
+    const requester = info.requester ? `<@${info.requester}>` : '-';
+    return `**${index + 1}.** ${info.title} — ${info.author} • ${formatDuration(info.length)} • ${requester}`;
+  });
+  return new EmbedBuilder()
+    .setColor(EMBED_COLOR)
+    .setTitle(`🕘 History — ${guildName}`)
+    .setDescription(lines.length ? lines.join('\n') : 'No tracks played yet.')
+    .setFooter({ text: 'Newest first • Pick a track below to replay it' });
+}
+
+/**
+ * Select menu replay + tombol close untuk history.
+ * @param {Array<object>} tracks daftar history terbaru dulu
+ * @returns {Array<ActionRowBuilder>} baris komponen
+ */
+function buildHistoryControls(tracks) {
+  const buttons = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('music_close').setLabel('✖ Close').setStyle(ButtonStyle.Danger),
+  );
+  if (!tracks.length) return [buttons];
+  const select = new StringSelectMenuBuilder()
+    .setCustomId('music_history_pick')
+    .setPlaceholder('Pick a track to replay')
+    .addOptions(tracks.slice(0, 10).map((track, index) => {
+      const info = trackInfo(track);
+      return {
+        label: `${index + 1}. ${info.title}`.slice(0, 100),
+        value: String(index),
+        description: info.author.slice(0, 100),
+      };
+    }));
+  return [new ActionRowBuilder().addComponents(select), buttons];
+}
+
 module.exports = {
   trackInfo,
   formatDuration,
@@ -195,4 +237,6 @@ module.exports = {
   buildSearchPicker,
   buildQueueEmbed,
   buildQueueControls,
+  buildHistoryEmbed,
+  buildHistoryControls,
 };

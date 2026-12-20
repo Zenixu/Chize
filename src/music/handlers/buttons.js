@@ -3,7 +3,7 @@ const runtime = require('../runtime');
 const texts = require('../texts');
 const { getState, enqueue } = require('../state');
 const {
-  getTextChannel, sendTemporaryToChannel, lyricsPayload, queuePayload,
+  getTextChannel, sendTemporaryToChannel, lyricsPayload, queuePayload, touchQueueMessage,
 } = require('../shared');
 const { shouldSkipTrack } = require('../authorization');
 const { promoteTrack, addTracks, advance, shuffleQueue } = require('../queue');
@@ -51,7 +51,7 @@ async function handleMusicInteraction(interaction) {
     clearTimeout(picker.timer);
     state.searchPickers.delete(interaction.message.id);
     await interaction.deferUpdate().catch(() => null);
-    await interaction.message.edit({ components: [] }).catch(() => null);
+    await interaction.message.delete().catch(() => null);
     await enqueue(interaction.guild.id, async () => {
       const player = runtime.shoukaku.players.get(interaction.guild.id);
       const voiceChannelId = runtime.client.guilds.cache.get(interaction.guild.id)?.members.cache.get(picker.requesterId)?.voice.channelId;
@@ -103,6 +103,7 @@ async function handleMusicInteraction(interaction) {
       await playNext(guildId);
       if (state.queueMessage) {
         await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+        touchQueueMessage(state);
       }
       await sendTemporaryToChannel(guildId, texts.playingTitle(trackInfo(moved).title));
       return;
@@ -146,6 +147,7 @@ async function handleMusicInteraction(interaction) {
         shuffleQueue(state.queue);
         state.queuePage = 0;
         if (state.queueMessage) await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+ touchQueueMessage(state);
         break;
       case 'music_voldown':
       case 'music_volup': {
@@ -166,6 +168,7 @@ async function handleMusicInteraction(interaction) {
         const channel = await getTextChannel(guildId);
         if (channel?.send) {
           state.queueMessage = await channel.send(queuePayload(guildId)).catch(() => null);
+          touchQueueMessage(state);
         }
         break;
       }
@@ -174,6 +177,7 @@ async function handleMusicInteraction(interaction) {
         state.queuePage += interaction.customId === 'music_next' ? 1 : -1;
         if (state.queueMessage) {
           await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+          touchQueueMessage(state);
         }
         break;
       }

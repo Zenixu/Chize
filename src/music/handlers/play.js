@@ -149,7 +149,10 @@ async function handlePlay(message, input) {
         track.info.requester = message.author.id;
       }
       const pickerMessage = await message.reply(buildSearchPicker(input, tracks));
-      const timer = setTimeout(() => state.searchPickers.delete(pickerMessage.id), 60000);
+      const timer = setTimeout(() => {
+        state.searchPickers.delete(pickerMessage.id);
+        pickerMessage.delete().catch(() => null);
+      }, 60000);
       timer.unref?.();
       state.searchPickers.set(pickerMessage.id, {
         requesterId: message.author.id,

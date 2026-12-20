@@ -46,6 +46,27 @@ async function sendTemporaryToChannel(guildId, content, delayMs = 5000) {
   timer.unref?.();
 }
 
+const QUEUE_MESSAGE_TTL_MS = 60000;
+
+/**
+ * Jadwalkan embed queue hilang setelah 1 menit tanpa interaksi.
+ * Panggil setiap embed queue dikirim/di-edit/diinteraksi supaya timer reset.
+ * @param {object} state state guild
+ * @returns {void}
+ */
+function touchQueueMessage(state) {
+  clearTimeout(state.queueTimer);
+  state.queueTimer = null;
+  if (!state.queueMessage) return;
+  const message = state.queueMessage;
+  state.queueTimer = setTimeout(() => {
+    if (state.queueMessage?.id === message.id) state.queueMessage = null;
+    state.queueTimer = null;
+    message.delete().catch(() => null);
+  }, QUEUE_MESSAGE_TTL_MS);
+  state.queueTimer.unref?.();
+}
+
 /**
  * Ambil payload embed lirik untuk lagu yang sedang diputar atau query user.
  * @param {string} query teks dari user
@@ -105,4 +126,7 @@ function queuePayload(guildId) {
   };
 }
 
-module.exports = { replyTemporary, getTextChannel, sendTemporaryToChannel, lyricsPayload, validateVoice, queuePayload };
+module.exports = {
+  replyTemporary, getTextChannel, sendTemporaryToChannel, lyricsPayload,
+  validateVoice, queuePayload, touchQueueMessage, QUEUE_MESSAGE_TTL_MS,
+};

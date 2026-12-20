@@ -2,7 +2,7 @@ const runtime = require('../runtime');
 const texts = require('../texts');
 const { getState, enqueue } = require('../state');
 const {
-  replyTemporary, getTextChannel, lyricsPayload, validateVoice, queuePayload,
+  replyTemporary, getTextChannel, lyricsPayload, validateVoice, queuePayload, touchQueueMessage,
 } = require('../shared');
 const { shouldSkipTrack } = require('../authorization');
 const { parseSleepDuration, parseSeekPosition } = require('./slash');
@@ -76,6 +76,7 @@ async function handleMusicCommand(message, command, args) {
         state.queuePage = 0;
         const channel = await getTextChannel(guildId);
         if (channel?.send) state.queueMessage = await channel.send(queuePayload(guildId)).catch(() => null);
+        touchQueueMessage(state);
         break;
       }
       case 'np':
@@ -103,6 +104,7 @@ async function handleMusicCommand(message, command, args) {
         state.queuePage = 0;
         if (state.queueMessage) {
           await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+          touchQueueMessage(state);
         }
         await message.reply(texts.removedTitle(trackInfo(removed).title));
         break;
@@ -112,6 +114,7 @@ async function handleMusicCommand(message, command, args) {
         state.queuePage = 0;
         if (state.queueMessage) {
           await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+          touchQueueMessage(state);
         }
         await message.reply(texts.clearedQueue(count));
         break;
@@ -144,6 +147,7 @@ async function handleMusicCommand(message, command, args) {
         shuffleQueue(state.queue);
         state.queuePage = 0;
         if (state.queueMessage) await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+ touchQueueMessage(state);
         break;
       case 'volume': {
         const value = Number(args);
@@ -166,6 +170,7 @@ async function handleMusicCommand(message, command, args) {
         await playNext(guildId);
         if (state.queueMessage) {
           await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+          touchQueueMessage(state);
         }
         await message.reply(texts.playingTitle(trackInfo(moved).title));
         break;

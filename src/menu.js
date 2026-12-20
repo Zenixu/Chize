@@ -310,6 +310,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `Embed queue dan hasil pencarian sekarang hilang sendiri setelah 1 menit tanpa interaksi, dan hasil pencarian langsung hilang setelah lagu dipilih.`,
   `Music UI is now fully in English: Now Playing, Queue, Search results, Lyrics, and every music reply. The music code was also reorganized into tidy modules (player, queue, embeds, handlers) so it can move to its own bot someday.`,
   `Tombol musik dirapikan: baris pertama Previous, Pause/Resume, Skip; lalu Loop, Shuffle, Autoplay; terakhir Volume, Queue, End Session. Tombol Lirik diganti Previous — lirik tetap bisa lewat \`/lyrics\` atau \`${PREFIX}lyrics\`.`,
   `Musik sekarang punya slash command: \`/play\`, \`/skip\`, \`/queue\`, \`/stop\`, \`/pause\`, \`/resume\`, \`/autoplay\` (enable/disable), \`/playnext\`, \`/history\`, \`/sleep\` (maks 24 jam), \`/previous\`, \`/nowplaying\`, \`/volume\`, \`/loop\`, \`/shuffle\`, \`/lyrics\`, \`/remove\`, \`/clearqueue\`. Prefix \`${PREFIX}\` tetap bisa dipakai.`,

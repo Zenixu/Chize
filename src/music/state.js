@@ -22,6 +22,7 @@ function getState(guildId) {
       channelId: null,
       controlMessage: null,
       queueMessage: null,
+      queueTimer: null,
       emptyTimer: null,
       idleTimer: null,
       sleepTimer: null,

@@ -1,5 +1,6 @@
 const { EmbedBuilder } = require('discord.js');
 const { PREFIX } = require('./config');
+const { musicHelpPayload } = require('./music/help');
 
 // Daftar action dipakai di help utama dan halaman detail action.
 const ACTION_COMMAND_LIST = [
@@ -310,6 +311,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `\`${PREFIX}help music\` dan \`/help topic:music\` sekarang berhalaman seperti bot musik besar: kategori Playback, Queue, Modes, Info, tombol << < > >>, dan dropdown buat detail tiap command.`,
   `Tampilan \`/history\` sekarang embed seperti queue, lengkap dengan dropdown buat memutar ulang lagu dan hilang sendiri setelah 1 menit.`,
   `Aturan musik: semua orang bisa menambahkan lagu, tapi skip/ganti lagu hanya bisa pemilik sesi (yang memasukkan Chize ke voice) atau requester lagu itu sendiri.`,
   `Embed queue dan hasil pencarian sekarang hilang sendiri setelah 1 menit tanpa interaksi, dan hasil pencarian langsung hilang setelah lagu dipilih.`,
@@ -353,45 +355,7 @@ function sendVoiceHelp(message) {
  * @returns {Promise<import('discord.js').Message>} balasan embed
  */
 function sendMusicHelp(message) {
-  const embed = new EmbedBuilder()
-    .setColor(0x5865f2)
-    .setTitle(`${PREFIX}help music — Music`)
-    .setDescription('Every music command also works as a slash command (`/play`, `/skip`, `/queue`, …). Music replies are in English.')
-    .addFields(
-      {
-        name: '▶️ Playback',
-        value: [
-          `\`/play query:<title/link>\` · \`${PREFIX}play <title/link>\` — play a song (YouTube/Spotify)`,
-          `\`/pause\` · \`/resume\` · \`/skip\` (requester only) · \`/previous\` · \`/stop\``,
-          `\`${PREFIX}seek <1:30|90>\` — jump to a position (prefix only)`,
-        ].join('\n'),
-      },
-      {
-        name: '🎼 Queue',
-        value: [
-          `\`/queue\` — show the queue with track ids`,
-          `\`/playnext id:<id>\` — play that queued track now, earlier tracks shift after it`,
-          `\`/remove id:<id>\` · \`/clearqueue\` · \`/shuffle\``,
-          `\`/history [number]\` — recently played tracks, replay one by number`,
-        ].join('\n'),
-      },
-      {
-        name: '🔁 Modes',
-        value: [
-          `\`/autoplay mode:enable|disable\` — similar songs when the queue ends`,
-          `\`/loop mode:off|track|queue\` · \`/volume level:<0-100>\``,
-          `\`/sleep duration:<minutes|off>\` — stop and leave after a timer (max 1440)`,
-        ].join('\n'),
-      },
-      {
-        name: 'ℹ️ Info',
-        value: [
-          `\`/nowplaying\` · \`/lyrics [title]\``,
-          'Note: YouTube live streams may fail to play; regular tracks are fine.',
-        ].join('\n'),
-      },
-    );
-  return message.reply({ embeds: [embed] });
+  return message.reply(musicHelpPayload(0));
 }
 
 /**

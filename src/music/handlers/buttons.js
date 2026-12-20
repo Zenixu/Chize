@@ -8,6 +8,7 @@ const {
 const { shouldSkipTrack, canControlTrack } = require('../authorization');
 const { promoteTrack, addTracks, advance, shuffleQueue, recentHistory } = require('../queue');
 const { trackInfo } = require('../embed');
+const { musicHelpPayload, musicHelpDetailPayload } = require('../help');
 const {
   clearLeaveTimers, playCurrent, updateNowPlaying, playNext,
   fillAutoplayQueue, attachPlayerEvents, stopMusic,
@@ -21,6 +22,16 @@ const {
 async function handleMusicInteraction(interaction) {
   if (!runtime.shoukaku) {
     await interaction.reply({ content: texts.notReadyShort, flags: MessageFlags.Ephemeral }).catch(() => null);
+    return;
+  }
+  if (interaction.customId?.startsWith('music_help_page:')) {
+    const page = Number(interaction.customId.split(':')[1]) || 0;
+    await interaction.update(musicHelpPayload(page)).catch(() => null);
+    return;
+  }
+  if (interaction.customId === 'music_help_pick') {
+    const payload = musicHelpDetailPayload(interaction.values?.[0]);
+    if (payload) await interaction.update(payload).catch(() => null);
     return;
   }
   if (interaction.customId === 'music_lyrics') {

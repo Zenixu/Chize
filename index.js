@@ -176,7 +176,7 @@ client.on('interactionCreate', async (interaction) => {
   if (interaction.isChatInputCommand?.()) {
     try {
       if (MUSIC_SLASH_COMMAND_NAMES.has(interaction.commandName)) await handleMusicSlashCommand(interaction);
-      else if (interaction.commandName === 'help') await sendHelp(interaction, '');
+      else if (interaction.commandName === 'help') await sendHelp(interaction, interaction.options?.getString?.('topic') ?? '');
       else if (interaction.commandName === 'menu') await sendMenu(interaction);
       else if (interaction.commandName === 'information') await sendInformation(interaction);
     } catch (error) {

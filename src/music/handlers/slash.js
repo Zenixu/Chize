@@ -138,9 +138,22 @@ async function registerMusicSlashCommands(client) {
   const definitions = musicSlashCommands();
   const existing = await client.application.commands.fetch();
   const kept = [...existing.values()]
-    .filter((command) => !MUSIC_SLASH_COMMAND_NAMES.has(command.name))
+    .filter((command) => !MUSIC_SLASH_COMMAND_NAMES.has(command.name) && command.name !== 'help')
     .map((command) => command.toJSON());
-  await client.application.commands.set([...kept, ...definitions]);
+  const helpCommand = new SlashCommandBuilder()
+    .setName('help')
+    .setDescription('Tampilkan daftar topik bantuan Chize')
+    .addStringOption((option) => option
+      .setName('topic')
+      .setDescription('Topik bantuan, misalnya music')
+      .addChoices(
+        { name: 'music', value: 'music' },
+        { name: 'action', value: 'action' },
+        { name: 'voice', value: 'voice' },
+        { name: 'ask', value: 'ask' },
+      ))
+    .toJSON();
+  await client.application.commands.set([...kept, helpCommand, ...definitions]);
   console.log(`Music slash commands registered: ${definitions.length}.`);
 }
 

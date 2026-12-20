@@ -216,3 +216,16 @@ test('buildHistoryEmbed: gaya queue dengan dropdown replay', () => {
   const rows = buildHistoryControls(tracks).map((row) => row.toJSON().components.map((c) => c.custom_id));
   assert.deepEqual(rows, [['music_history_pick'], ['music_close']]);
 });
+
+test('musicHelpPayload: halaman kategori gaya Jockie dengan navigasi', () => {
+  const { musicHelpPayload, musicHelpDetailPayload, TOTAL_PAGES } = require('../src/music/help');
+  assert.equal(TOTAL_PAGES, 5);
+  const page = musicHelpPayload(1);
+  assert.match(page.embeds[0].toJSON().description, /Page \*\*2\/5\*\*/);
+  assert.match(page.embeds[0].toJSON().description, /Playback/);
+  const ids = page.components.flatMap((row) => row.toJSON().components.map((c) => c.custom_id));
+  assert.ok(ids.includes('music_help_pick'));
+  assert.ok(ids.includes('music_help_page:0'));
+  const detail = musicHelpDetailPayload('play');
+  assert.match(detail.embeds[0].toJSON().description, /Usage/);
+});

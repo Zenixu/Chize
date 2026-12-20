@@ -14,21 +14,19 @@ function parseSleepDuration(input) {
   if (text === 'off' || text === 'batal') return { off: true };
   const match = text.match(/^(\d+(?:[.,]\d+)?)\s*(m|menit|h|jam)?$/);
   if (!match) {
-    return { error: '❌ Format sleep tidak dikenal. Pakai `30m`, `2h`, `90` (menit), atau `off`.' };
+    return { error: '❌ Invalid sleep duration. Use minutes, e.g. `2`, `30`, `120`, or `off` to cancel.' };
   }
   const value = Number(match[1].replace(',', '.'));
   const unit = match[2] ?? 'm';
   const ms = Math.round(value * (unit === 'h' || unit === 'jam' ? 60 * 60 * 1000 : 60 * 1000));
   if (!Number.isFinite(ms) || ms <= 0) {
-    return { error: '❌ Durasi sleep harus lebih dari 0.' };
+    return { error: '❌ Sleep duration must be more than 0 minutes.' };
   }
   if (ms > MAX_SLEEP_MS) {
-    return { error: '❌ Sleep maksimal 24 jam. Pakai durasi 24 jam atau kurang.' };
+    return { error: '❌ Sleep is capped at 1440 minutes (24 hours).' };
   }
   const totalMinutes = Math.round(ms / 60000);
-  const label = totalMinutes >= 60
-    ? `${Math.floor(totalMinutes / 60)} jam${totalMinutes % 60 ? ` ${totalMinutes % 60} menit` : ''}`
-    : `${totalMinutes} menit`;
+  const label = `${totalMinutes} minute${totalMinutes === 1 ? '' : 's'}`;
   return { ms, label };
 }
 
@@ -58,73 +56,73 @@ function musicSlashCommands() {
     .setName(name)
     .setDescription(description);
   return [
-    simple('play', 'Putar lagu dari link atau judul')
+    simple('play', 'Play a song from a name, link, or search query')
       .addStringOption((option) => option
         .setName('query')
-        .setDescription('Link YouTube/Spotify atau judul lagu')
+        .setDescription('Song title or YouTube/Spotify link')
         .setRequired(true)),
-    simple('skip', 'Lewati lagu yang sedang diputar'),
-    simple('queue', 'Lihat antrean lagu'),
-    simple('stop', 'Hentikan musik dan keluar voice'),
-    simple('pause', 'Jeda lagu'),
-    simple('resume', 'Lanjutkan lagu'),
-    simple('autoplay', 'Lagu serupa otomatis setelah antrean habis')
+    simple('skip', 'Skip the current track'),
+    simple('queue', 'Show the song queue'),
+    simple('stop', 'Stop the music and leave the voice channel'),
+    simple('pause', 'Pause the current track'),
+    simple('resume', 'Resume the current track'),
+    simple('autoplay', 'Automatically play similar songs when the queue ends')
       .addStringOption((option) => option
         .setName('mode')
-        .setDescription('Nyalakan atau matikan autoplay')
+        .setDescription('Enable or disable autoplay')
         .setRequired(true)
         .addChoices(
           { name: 'enable', value: 'enable' },
           { name: 'disable', value: 'disable' },
         )),
-    simple('playnext', 'Putar sekarang lagu dari antrean berdasarkan id-nya')
+    simple('playnext', 'Play a queued track now by its queue id')
       .addIntegerOption((option) => option
         .setName('id')
-        .setDescription('Id lagu di antrean, cek dulu lewat /queue')
+        .setDescription('Track id from the queue, check /queue first')
         .setRequired(true)
         .setMinValue(1)),
-    simple('history', 'Lihat lagu yang sudah diputar, atau putar ulang salah satunya')
+    simple('history', 'Show recently played tracks, or replay one of them')
       .addIntegerOption((option) => option
-        .setName('nomor')
-        .setDescription('Nomor di daftar history untuk diputar ulang')
+        .setName('number')
+        .setDescription('Number in the history list to replay')
         .setMinValue(1)
         .setMaxValue(10)),
-    simple('sleep', 'Timer berhenti dan keluar voice (maksimal 24 jam)')
+    simple('sleep', 'Stop and leave voice after a timer (max 1440 minutes)')
       .addStringOption((option) => option
-        .setName('durasi')
-        .setDescription('Contoh: 30m, 2h, 90 (menit), atau off untuk batal')
+        .setName('duration')
+        .setDescription('Minutes until stop, e.g. 2, 30, 120, or off to cancel')
         .setRequired(true)),
-    simple('previous', 'Putar lagi lagu sebelumnya'),
-    simple('nowplaying', 'Lihat lagu yang sedang diputar'),
-    simple('volume', 'Atur volume 0-100')
+    simple('previous', 'Play the previous track again'),
+    simple('nowplaying', 'Show the currently playing track'),
+    simple('volume', 'Set the volume from 0 to 100')
       .addIntegerOption((option) => option
         .setName('level')
-        .setDescription('Volume 0 sampai 100')
+        .setDescription('Volume from 0 to 100')
         .setRequired(true)
         .setMinValue(0)
         .setMaxValue(100)),
-    simple('loop', 'Atur mode loop')
+    simple('loop', 'Set the loop mode')
       .addStringOption((option) => option
         .setName('mode')
-        .setDescription('Mode loop')
+        .setDescription('Loop mode')
         .setRequired(true)
         .addChoices(
           { name: 'off', value: 'off' },
           { name: 'track', value: 'track' },
           { name: 'queue', value: 'queue' },
         )),
-    simple('shuffle', 'Acak antrean lagu'),
-    simple('lyrics', 'Lihat lirik lagu yang sedang diputar atau judul tertentu')
+    simple('shuffle', 'Shuffle the queue'),
+    simple('lyrics', 'Show lyrics for the current track or a given title')
       .addStringOption((option) => option
-        .setName('judul')
-        .setDescription('Judul lagu (kosongkan untuk lagu yang sedang diputar)')),
-    simple('remove', 'Buang lagu dari antrean berdasarkan id-nya')
+        .setName('title')
+        .setDescription('Song title (leave empty for the current track)')),
+    simple('remove', 'Remove a track from the queue by its id')
       .addIntegerOption((option) => option
         .setName('id')
-        .setDescription('Id lagu di antrean, cek dulu lewat /queue')
+        .setDescription('Track id from the queue, check /queue first')
         .setRequired(true)
         .setMinValue(1)),
-    simple('clearqueue', 'Kosongkan antrean (lagu saat ini tetap diputar)'),
+    simple('clearqueue', 'Remove all tracks from the queue'),
   ].map((command) => command.toJSON());
 }
 
@@ -209,11 +207,11 @@ async function handleMusicSlashCommand(interaction, { handlePlay, handleMusicCom
     const argsByCommand = {
       autoplay: () => options.getString('mode', true),
       playnext: () => String(options.getInteger('id', true)),
-      history: () => String(options.getInteger('nomor') ?? ''),
-      sleep: () => options.getString('durasi', true),
+      history: () => String(options.getInteger('number') ?? ''),
+      sleep: () => options.getString('duration', true),
       volume: () => String(options.getInteger('level', true)),
       loop: () => options.getString('mode', true),
-      lyrics: () => options.getString('judul') ?? '',
+      lyrics: () => options.getString('title') ?? '',
       remove: () => String(options.getInteger('id', true)),
     };
     const command = name === 'nowplaying' ? 'np' : name === 'clearqueue' ? 'clear' : name;

@@ -69,8 +69,8 @@ test('parseSleepDuration: format menit, jam, dan angka polos', () => {
 });
 
 test('parseSleepDuration: lebih dari 24 jam dan format aneh ditolak', () => {
-  assert.match(parseSleepDuration('25h').error, /maksimal 24 jam/);
-  assert.match(parseSleepDuration('1441').error, /maksimal 24 jam/);
+  assert.match(parseSleepDuration('25h').error, /1440 minutes/);
+  assert.match(parseSleepDuration('1441').error, /1440 minutes/);
   assert.ok(parseSleepDuration('besok').error);
   assert.ok(parseSleepDuration('0m').error);
 });

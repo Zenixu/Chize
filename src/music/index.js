@@ -877,7 +877,7 @@ async function handleMusicInteraction(interaction) {
         state.sleepTimer = null;
         state.sleepUntil = null;
         if (parsed.off) {
-          await message.reply('💤 Sleep timer dibatalkan.');
+          await message.reply('💤 Sleep timer cancelled.');
           return;
         }
         if (!player) {
@@ -887,12 +887,12 @@ async function handleMusicInteraction(interaction) {
         state.sleepUntil = Date.now() + parsed.ms;
         state.sleepTimer = setTimeout(() => {
           enqueue(guildId, async () => {
-            await sendTemporaryToChannel(guildId, '💤 Sleep timer selesai. Chize berhenti dan keluar voice.');
+            await sendTemporaryToChannel(guildId, '💤 Sleep timer finished. Chize stops and leaves the voice channel.');
             await stopMusic(guildId);
           }).catch((error) => console.error('Music sleep:', error.message));
         }, parsed.ms);
         state.sleepTimer.unref?.();
-        await message.reply(`💤 Sleep timer: Chize berhenti dalam ${parsed.label}. Batalkan dengan \`c!sleep off\`.`);
+        await message.reply(`💤 Sleep timer: Chize will stop in ${parsed.label}. Cancel with \`/sleep duration:off\`.`);
         break;
       }
       case 'seek': {

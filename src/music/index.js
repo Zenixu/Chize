@@ -272,6 +272,35 @@ async function clearNowPlayingMessage(state) {
   state.controlMessage = null;
 }
 
+
+/**
+ * Isi antrean kosong dengan lagu serupa saat autoplay dinyalakan,
+ * supaya antrean langsung terlihat dan tidak menunggu lagu selesai.
+ * @param {string} guildId ID guild
+ * @returns {Promise<number>} jumlah lagu yang ditambahkan
+ */
+async function fillAutoplayQueue(guildId) {
+  const state = getState(guildId);
+  if (!state.autoplay || state.autoplayLoading) return 0;
+  if (state.queue.tracks.length > 0 || !state.queue.current) return 0;
+  const node = shoukaku.options.nodeResolver(shoukaku.nodes);
+  if (!node) return 0;
+  state.autoplayLoading = true;
+  try {
+    const tracks = await resolveAutoplay(node, state.queue.current, state.queue.history);
+    const { accepted } = addTracks(state.queue, tracks, state.autoplayRequester);
+    if (accepted) {
+      await sendTemporaryToChannel(guildId, `🎼 Autoplay: ${accepted} lagu serupa ditambahkan ke antrean.`);
+    }
+    return accepted;
+  } catch (error) {
+    console.error('Music autoplay:', error.message);
+    return 0;
+  } finally {
+    state.autoplayLoading = false;
+  }
+}
+
 /**
  * Lanjut ke lagu berikutnya.
  * @param {string} guildId ID guild
@@ -290,7 +319,7 @@ async function playNext(guildId, { loop = false } = {}) {
   const next = nextTrack(state.queue, loop ? state.loopMode : 'off');
   if (!next) {
     if (state.loadingPlaylist) return;
-    if (loop && state.autoplay && !state.autoplayLoading) {
+    if (state.autoplay && !state.autoplayLoading) {
       const previous = state.queue.history.at(-1);
       const node = shoukaku.options.nodeResolver(shoukaku.nodes);
       if (previous && node) {
@@ -740,6 +769,7 @@ async function handleMusicInteraction(interaction) {
         state.autoplay = !state.autoplay;
         if (state.autoplay) state.autoplayRequester = interaction.user.id;
         await updateNowPlaying(guildId);
+        if (state.autoplay) await fillAutoplayQueue(guildId);
         break;
       }
       case 'music_queue': {
@@ -924,6 +954,7 @@ async function handleMusicCommand(message, command, args) {
         state.autoplay = mode === '' ? !state.autoplay : mode === 'on';
         if (state.autoplay) state.autoplayRequester = message.author.id;
         await updateNowPlaying(guildId);
+        if (state.autoplay) await fillAutoplayQueue(guildId);
         await message.reply(`🎼 Autoplay: ${state.autoplay ? 'on' : 'off'}.`);
         break;
       }

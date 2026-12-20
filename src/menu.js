@@ -310,6 +310,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `Autoplay sekarang langsung mengisi antrean pas dinyalakan, dan skip lagu juga memicu autoplay — tidak perlu menunggu lagu habis dulu.`,
   `Pilih lagu dari hasil pencarian \`${PREFIX}play\` sudah diperbaiki — dropdown dan tombol musik tidak bikin Chize crash lagi.`,
   `\`${PREFIX}ask\` dan \`${PREFIX}join\` sedang mati dulu ya, lagi tidak disambungkan. Musik dan game tetap jalan.`,
   `\`${PREFIX}play <judul/link>\` — musik balik lagi! Chize bisa memutar lagu YouTube di voice channel, lengkap dengan antrean, loop, autoplay, dan lirik. Live stream mungkin gagal diputar. Ketik \`${PREFIX}help music\` buat daftarnya.`,

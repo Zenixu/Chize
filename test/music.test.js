@@ -143,3 +143,13 @@ test('buildSlashMessage: reply pertama editReply, berikutnya followUp', async ()
     ['follow', { content: 'lagi' }],
   ]);
 });
+
+test('buildNowPlayingControls: Previous ganti Lirik, layout tiga baris rapi', () => {
+  const { buildNowPlayingControls } = require('../src/music/embed');
+  const rows = buildNowPlayingControls(false, true, 'track').map((row) => row.toJSON().components.map((c) => c.custom_id));
+  assert.deepEqual(rows, [
+    ['music_previous', 'music_pause', 'music_skip'],
+    ['music_loop', 'music_shuffle', 'music_autoplay'],
+    ['music_voldown', 'music_volup', 'music_queue', 'music_stop'],
+  ]);
+});

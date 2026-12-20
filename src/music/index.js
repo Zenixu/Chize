@@ -235,7 +235,7 @@ async function updateNowPlaying(guildId) {
       autoplay: state.autoplay,
       paused: player.paused,
     })],
-    components: buildNowPlayingControls(player.paused, state.autoplay),
+    components: buildNowPlayingControls(player.paused, state.autoplay, state.loopMode),
   };
 
   if (state.controlMessage) {
@@ -760,6 +760,22 @@ async function handleMusicInteraction(interaction) {
           break;
         }
         if (player) await playNext(guildId);
+        break;
+      }
+      case 'music_previous': {
+        const previous = state.queue.history.at(-1);
+        if (!previous) {
+          await interaction.followUp({ content: '❌ Belum ada lagu sebelumnya.', flags: MessageFlags.Ephemeral }).catch(() => null);
+          break;
+        }
+        state.queue.history.pop();
+        state.queue.tracks.unshift(previous);
+        await playNext(guildId);
+        break;
+      }
+      case 'music_loop': {
+        state.loopMode = state.loopMode === 'off' ? 'track' : state.loopMode === 'track' ? 'queue' : 'off';
+        await updateNowPlaying(guildId);
         break;
       }
       case 'music_stop':

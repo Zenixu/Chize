@@ -310,6 +310,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `Tombol musik dirapikan: baris pertama Previous, Pause/Resume, Skip; lalu Loop, Shuffle, Autoplay; terakhir Volume, Queue, End Session. Tombol Lirik diganti Previous — lirik tetap bisa lewat \`/lyrics\` atau \`${PREFIX}lyrics\`.`,
   `Musik sekarang punya slash command: \`/play\`, \`/skip\`, \`/queue\`, \`/stop\`, \`/pause\`, \`/resume\`, \`/autoplay\` (enable/disable), \`/playnext\`, \`/history\`, \`/sleep\` (maks 24 jam), \`/previous\`, \`/nowplaying\`, \`/volume\`, \`/loop\`, \`/shuffle\`, \`/lyrics\`, \`/remove\`, \`/clearqueue\`. Prefix \`${PREFIX}\` tetap bisa dipakai.`,
   `Autoplay sekarang langsung mengisi antrean pas dinyalakan, dan skip lagu juga memicu autoplay — tidak perlu menunggu lagu habis dulu.`,
   `Pilih lagu dari hasil pencarian \`${PREFIX}play\` sudah diperbaiki — dropdown dan tombol musik tidak bikin Chize crash lagi.`,

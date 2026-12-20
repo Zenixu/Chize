@@ -77,26 +77,35 @@ function buildNowPlayingEmbed({
  * Tombol kontrol now playing.
  * @param {boolean} paused apakah player sedang jeda
  * @param {boolean} autoplay apakah autoplay aktif
+ * @param {string} loop mode loop aktif
  * @returns {Array<ActionRowBuilder>} baris tombol
  */
-function buildNowPlayingControls(paused = false, autoplay = false) {
+function buildNowPlayingControls(paused = false, autoplay = false, loop = 'off') {
   return [
     new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('music_previous').setLabel('⏮ Previous').setStyle(ButtonStyle.Secondary),
       new ButtonBuilder()
         .setCustomId('music_pause')
         .setLabel(paused ? '▶ Resume' : '⏸ Pause')
         .setStyle(paused ? ButtonStyle.Success : ButtonStyle.Primary),
       new ButtonBuilder().setCustomId('music_skip').setLabel('⏭ Skip').setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId('music_stop').setLabel('⏹ Stop').setStyle(ButtonStyle.Danger),
-      new ButtonBuilder().setCustomId('music_shuffle').setLabel('🔀 Shuffle').setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId('music_lyrics').setLabel('🎤 Lirik').setStyle(ButtonStyle.Secondary),
     ),
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('music_voldown').setLabel('🔉-').setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId('music_volup').setLabel('🔊+').setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId('music_autoplay').setLabel(autoplay ? '🔁 Autoplay ON' : '🔁 Autoplay OFF').setStyle(autoplay ? ButtonStyle.Success : ButtonStyle.Secondary),
+      new ButtonBuilder()
+        .setCustomId('music_loop')
+        .setLabel(loop === 'off' ? '🔁 Loop' : `🔁 Loop ${loop}`)
+        .setStyle(loop === 'off' ? ButtonStyle.Secondary : ButtonStyle.Success),
+      new ButtonBuilder().setCustomId('music_shuffle').setLabel('🔀 Shuffle').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder()
+        .setCustomId('music_autoplay')
+        .setLabel(autoplay ? '🎼 Autoplay ON' : '🎼 Autoplay OFF')
+        .setStyle(autoplay ? ButtonStyle.Success : ButtonStyle.Secondary),
+    ),
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId('music_voldown').setLabel('🔉 Volume -').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('music_volup').setLabel('🔊 Volume +').setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId('music_queue').setLabel('📼 Queue').setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId('music_close').setLabel('✖ Close').setStyle(ButtonStyle.Danger),
+      new ButtonBuilder().setCustomId('music_stop').setLabel('⏹ End Session').setStyle(ButtonStyle.Danger),
     ),
   ];
 }

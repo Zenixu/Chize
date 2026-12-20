@@ -10,7 +10,7 @@ Bot Discord dengan prefix `c!`. Fitur: obrolan `c!ask`, gambar `c!gen`, musik `c
 - `src/kbbi.js` — command `c!kbbi`.
 - `src/games/` — logika game; `sambungKata.js`, `trivia.js`, `tebakKarakter.js`, `tebakAngka.js`, `ship.js`, dan `truthOrDare.js`.
 - `src/ai/` — `ask.js` (resolver LLM, batch, ingatan) dan `context.js` (waktu, cuaca, pencarian, RSS).
-- `src/music/` — musik via Lavalink 4 + Shoukaku (`c!play` dan kawan-kawan).
+- `src/music/` — musik via Lavalink 4 + Shoukaku (`c!play`, slash command musik di `slash.js`, dan kawan-kawan).
 - `scripts/refresh-kbbi.js` — regenerate kamus dari kbbi.web.id.
 
 ## Menjalankan
@@ -51,7 +51,8 @@ hanya di RAM sesi dan tidak pernah menulis file.
 - `c!help ask` — detail obrolan Chize.
 - `c!help voice` — detail ngobrol suara.
 - `c!help music` — detail perintah musik.
-- `c!play <judul/link>` — putar lagu YouTube di voice channel; `c!pause`, `c!resume`, `c!skip`, `c!stop`, `c!queue`, `c!np`, `c!lyrics`, `c!remove`, `c!clear`, `c!loop`, `c!autoplay`, `c!shuffle`, `c!volume` — kontrol musik. Butuh Lavalink dengan env `LAVALINK_HOST`/`LAVALINK_PORT`/`LAVALINK_PASSWORD`; live stream YouTube mungkin gagal diputar.
+- `c!play <judul/link>` — putar lagu YouTube di voice channel; `c!pause`, `c!resume`, `c!skip`, `c!stop`, `c!queue`, `c!np`, `c!lyrics`, `c!remove`, `c!clear`, `c!loop`, `c!autoplay enable|disable`, `c!shuffle`, `c!volume`, `c!playnext <nomor>`, `c!history [nomor]`, `c!sleep <30m|2h|90|off>` (maksimal 24 jam), `c!seek <1:30|90>`, `c!previous` — kontrol musik. Butuh Lavalink dengan env `LAVALINK_HOST`/`LAVALINK_PORT`/`LAVALINK_PASSWORD`; live stream YouTube mungkin gagal diputar.
+- Slash command musik — `/play query:<link/judul>`, `/skip`, `/queue`, `/stop`, `/pause`, `/resume`, `/autoplay mode:enable|disable`, `/playnext nomor:<nomor antrean>`, `/history [nomor]`, `/sleep durasi:<30m|2h|90|off>`, `/seek posisi:<1:30|90>`, `/previous`, `/nowplaying`, `/volume level:<0-100>`, `/loop mode:off|track|queue`, `/shuffle`, `/lyrics [judul]`, `/remove nomor:<nomor>`, `/clear`. Didaftarkan sebagai global application commands saat bot ready; prefix `c!` tetap jalan.
 - `c!gen <prompt>` — buat gambar dari prompt (butuh `GEN_IMAGE_URL` dan `GEN_IMAGE_TOKEN`).
 - `c!top` — papan skor XP total per server; `c!top sk|trivia|tk|ta` untuk per game.
 - `c!profile` / `c!profile @user` — profil pemain ringkas: level dan kemajuan XP, coin, peringkat server, dan total main.

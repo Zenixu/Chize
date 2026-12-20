@@ -128,6 +128,16 @@ function paginateQueue(queue, page) {
   };
 }
 
+/**
+ * Ambil history terbaru dulu, dibatasi jumlahnya.
+ * @param {object} queue state antrean
+ * @param {number} limit jumlah maksimum
+ * @returns {Array<object>} lagu history terbaru dulu
+ */
+function recentHistory(queue, limit = 10) {
+  return queue.history.slice(-limit).reverse();
+}
+
 module.exports = {
   createQueue,
   addTracks,
@@ -139,4 +149,5 @@ module.exports = {
   clearQueue,
   shuffleQueue,
   paginateQueue,
+  recentHistory,
 };

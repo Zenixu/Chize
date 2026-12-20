@@ -9,6 +9,13 @@ const { resolveSpotifyQueueFast } = require('./spotify');
 const { resolveAutoplay } = require('./autoplay');
 const { resolveWithRetry } = require('./resolve');
 const { shouldSkipTrack } = require('./authorization');
+const {
+  parseSleepDuration,
+  parseSeekPosition,
+  MUSIC_SLASH_COMMAND_NAMES,
+  registerMusicSlashCommands,
+  handleMusicSlashCommand: routeMusicSlashCommand,
+} = require('./slash');
 const { fetchLyrics, buildLyricsEmbed } = require('./lyrics');
 const {
   createQueue,
@@ -21,6 +28,7 @@ const {
   clearQueue,
   shuffleQueue,
   paginateQueue,
+  recentHistory,
 } = require('./queue');
 const {
   buildNowPlayingEmbed,
@@ -68,6 +76,8 @@ function getState(guildId) {
       queueMessage: null,
       emptyTimer: null,
       idleTimer: null,
+      sleepTimer: null,
+      sleepUntil: null,
       lastFailureKey: null,
       lastFailureAt: 0,
       ops: Promise.resolve(),
@@ -609,6 +619,9 @@ async function handlePlay(message, input) {
  */
 async function stopMusic(guildId) {
   const state = getState(guildId);
+  clearTimeout(state.sleepTimer);
+  state.sleepTimer = null;
+  state.sleepUntil = null;
   state.loadingPlaylist = false;
   state.playlistLoadId += 1;
   clearQueue(state.queue);
@@ -787,6 +800,113 @@ async function handleMusicInteraction(interaction) {
         }
         break;
       }
+      case 'playnext': {
+        const moved = promoteTrack(state.queue, Number(args) - 1);
+        if (!moved) {
+          await replyTemporary(message, '❌ Nomor lagu tidak valid. Cek `c!queue`.', 5000);
+          return;
+        }
+        state.queuePage = 0;
+        await playNext(guildId);
+        if (state.queueMessage) {
+          await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+        }
+        await message.reply(`⏭ Memutar ${trackInfo(moved).title}.`);
+        break;
+      }
+      case 'history': {
+        const recent = recentHistory(state.queue, 10);
+        if (!recent.length) {
+          await replyTemporary(message, '❌ Belum ada lagu yang selesai diputar.', 5000);
+          return;
+        }
+        const nomor = Number(args);
+        if (args) {
+          const track = recent[nomor - 1];
+          if (!track) {
+            await replyTemporary(message, '❌ Nomor history tidak valid. Cek `c!history`.', 5000);
+            return;
+          }
+          if (!player) {
+            await replyTemporary(message, '❌ Putar lagu dulu, baru history bisa diputar ulang.', 5000);
+            return;
+          }
+          track.info ??= {};
+          track.info.requester = message.author.id;
+          state.queue.tracks.unshift(track);
+          if (!state.queue.current) {
+            advance(state.queue);
+            await playCurrent(guildId);
+            await updateNowPlaying(guildId);
+          }
+          await message.reply(`🎵 ${trackInfo(track).title} dimasukkan ke depan antrean.`);
+          return;
+        }
+        const lines = recent.map((track, index) => {
+          const info = trackInfo(track);
+          return `**${index + 1}.** ${info.title} — ${info.author}`;
+        });
+        await message.reply(
+          `🕘 **History lagu** (terbaru dulu)\n${lines.join('\n')}\nPutar ulang: \`c!history <nomor>\` atau \`/history nomor:<nomor>\`.`,
+        );
+        break;
+      }
+      case 'sleep': {
+        const parsed = parseSleepDuration(args);
+        if (parsed.error) {
+          await replyTemporary(message, parsed.error, 8000);
+          return;
+        }
+        clearTimeout(state.sleepTimer);
+        state.sleepTimer = null;
+        state.sleepUntil = null;
+        if (parsed.off) {
+          await message.reply('💤 Sleep timer dibatalkan.');
+          return;
+        }
+        if (!player) {
+          await replyTemporary(message, '❌ Tidak ada music yang sedang diputar.', 5000);
+          return;
+        }
+        state.sleepUntil = Date.now() + parsed.ms;
+        state.sleepTimer = setTimeout(() => {
+          enqueue(guildId, async () => {
+            await sendTemporaryToChannel(guildId, '💤 Sleep timer selesai. Chize berhenti dan keluar voice.');
+            await stopMusic(guildId);
+          }).catch((error) => console.error('Music sleep:', error.message));
+        }, parsed.ms);
+        state.sleepTimer.unref?.();
+        await message.reply(`💤 Sleep timer: Chize berhenti dalam ${parsed.label}. Batalkan dengan \`c!sleep off\`.`);
+        break;
+      }
+      case 'seek': {
+        const position = parseSeekPosition(args);
+        if (position === null) {
+          await replyTemporary(message, '❌ Format seek tidak dikenal. Pakai `c!seek 1:30` atau `c!seek 90`.', 5000);
+          return;
+        }
+        const length = trackInfo(state.queue.current).length;
+        if (length && position >= length) {
+          await replyTemporary(message, '❌ Posisi seek melebihi durasi lagu.', 5000);
+          return;
+        }
+        await player.seekTo(position);
+        await updateNowPlaying(guildId);
+        await message.reply(`⏩ Seek ke ${Math.floor(position / 60000)}:${String(Math.floor(position / 1000) % 60).padStart(2, '0')}.`);
+        break;
+      }
+      case 'previous': {
+        const previous = state.queue.history.at(-1);
+        if (!previous) {
+          await replyTemporary(message, '❌ Belum ada lagu sebelumnya.', 5000);
+          return;
+        }
+        state.queue.history.pop();
+        state.queue.tracks.unshift(previous);
+        await playNext(guildId);
+        await message.reply(`⏮ Memutar lagi ${trackInfo(previous).title}.`);
+        break;
+      }
       default:
         break;
     }
@@ -850,7 +970,7 @@ async function handleMusicCommand(message, command, args) {
   await enqueue(guildId, async () => {
     const state = getState(guildId);
     const player = shoukaku.players.get(guildId);
-    if (!player && !['queue', 'join', 'lyrics', 'autoplay'].includes(command)) {
+    if (!player && !['queue', 'join', 'lyrics', 'autoplay', 'history', 'sleep'].includes(command)) {
       await replyTemporary(message, '❌ Tidak ada music yang sedang diputar.');
       return;
     }
@@ -947,15 +1067,15 @@ async function handleMusicCommand(message, command, args) {
       }
       case 'autoplay': {
         const mode = args.toLowerCase();
-        if (!['', 'on', 'off'].includes(mode)) {
-          await replyTemporary(message, '❌ Pakai: `c!autoplay`, `c!autoplay on`, atau `c!autoplay off`.', 5000);
+        if (!['', 'on', 'off', 'enable', 'disable'].includes(mode)) {
+          await replyTemporary(message, '❌ Pakai: `c!autoplay`, `c!autoplay enable`, atau `c!autoplay disable`.', 5000);
           return;
         }
-        state.autoplay = mode === '' ? !state.autoplay : mode === 'on';
+        state.autoplay = mode === '' ? !state.autoplay : (mode === 'on' || mode === 'enable');
         if (state.autoplay) state.autoplayRequester = message.author.id;
         await updateNowPlaying(guildId);
         if (state.autoplay) await fillAutoplayQueue(guildId);
-        await message.reply(`🎼 Autoplay: ${state.autoplay ? 'on' : 'off'}.`);
+        await message.reply(`🎼 autoplay *${state.autoplay ? 'enable' : 'disable'}*`);
         break;
       }
       case 'shuffle':
@@ -980,11 +1100,23 @@ async function handleMusicCommand(message, command, args) {
   });
 }
 
+/**
+ * Proses slash command musik memakai handler prefix yang sama.
+ * @param {import('discord.js').ChatInputCommandInteraction} interaction interaksi slash
+ * @returns {Promise<void>} selesai setelah command diproses
+ */
+function handleMusicSlashCommand(interaction) {
+  return routeMusicSlashCommand(interaction, { handlePlay, handleMusicCommand });
+}
+
 module.exports = {
   initMusic,
   handlePlay,
   handleMusicCommand,
   handleMusicInteraction,
+  handleMusicSlashCommand,
+  MUSIC_SLASH_COMMAND_NAMES,
+  registerMusicSlashCommands,
   stopMusic,
   shouldHandleFailure,
   clearNowPlayingMessage,

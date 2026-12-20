@@ -310,6 +310,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `Musik sekarang punya slash command: \`/play\`, \`/skip\`, \`/queue\`, \`/stop\`, \`/pause\`, \`/resume\`, \`/autoplay\` (enable/disable), \`/playnext\`, \`/history\`, \`/sleep\` (maks 24 jam), \`/seek\`, \`/previous\`, \`/nowplaying\`, \`/volume\`, \`/loop\`, \`/shuffle\`, \`/lyrics\`, \`/remove\`, \`/clear\`. Prefix \`${PREFIX}\` tetap bisa dipakai.`,
   `Autoplay sekarang langsung mengisi antrean pas dinyalakan, dan skip lagu juga memicu autoplay — tidak perlu menunggu lagu habis dulu.`,
   `Pilih lagu dari hasil pencarian \`${PREFIX}play\` sudah diperbaiki — dropdown dan tombol musik tidak bikin Chize crash lagi.`,
   `\`${PREFIX}ask\` dan \`${PREFIX}join\` sedang mati dulu ya, lagi tidak disambungkan. Musik dan game tetap jalan.`,
@@ -351,16 +352,21 @@ function sendMusicHelp(message) {
     .setColor(0x5865f2)
     .setTitle(`${PREFIX}help music — Musik`)
     .setDescription([
+      'Semua perintah musik juga tersedia sebagai slash command: `/play`, `/skip`, `/queue`, `/stop`, `/pause`, `/resume`, `/autoplay`, `/playnext`, `/history`, `/sleep`, `/seek`, `/previous`, `/nowplaying`, `/volume`, `/loop`, `/shuffle`, `/lyrics`, `/remove`, `/clear`.',
       `\`${PREFIX}play <judul/link>\` — putar lagu (YouTube/Spotify), pilih dari hasil pencarian`,
+      `\`${PREFIX}playnext <nomor>\` — putar sekarang lagu nomor itu dari antrean; lagu sebelumnya geser jadi antrean berikutnya`,
       `\`${PREFIX}pause\` / \`${PREFIX}resume\` — jeda / lanjut`,
-      `\`${PREFIX}skip\` — lewati lagu (peminta lagu saja)`,
+      `\`${PREFIX}skip\` — lewati lagu (peminta lagu saja), \`${PREFIX}previous\` — putar lagi lagu sebelumnya`,
+      `\`${PREFIX}seek <1:30|90>\` — loncat ke posisi tertentu di lagu`,
       `\`${PREFIX}stop\` — hentikan musik dan keluar voice`,
       `\`${PREFIX}queue\` — lihat antrean, \`${PREFIX}np\` — lagu yang sedang diputar`,
+      `\`${PREFIX}history [nomor]\` — lagu yang sudah diputar; pakai nomor buat putar ulang`,
+      `\`${PREFIX}sleep <30m|2h|90|off>\` — timer berhenti dan keluar voice, maksimal 24 jam`,
       `\`${PREFIX}remove <nomor>\` — buang lagu dari antrean, \`${PREFIX}clear\` — kosongkan antrean`,
       `\`${PREFIX}loop\` / \`${PREFIX}loop track\` / \`${PREFIX}loop queue\` / \`${PREFIX}loop off\``,
-      `\`${PREFIX}autoplay\` — lagu serupa otomatis setelah antrean habis`,
+      `\`${PREFIX}autoplay enable\` / \`${PREFIX}autoplay disable\` — lagu serupa otomatis setelah antrean habis`,
       `\`${PREFIX}shuffle\` — acak antrean, \`${PREFIX}volume <0-100>\` — atur volume`,
-      `\`${PREFIX}lyrics\` — lirik lagu yang sedang diputar`,
+      `\`${PREFIX}lyrics [judul]\` — lirik lagu yang sedang diputar atau judul tertentu`,
       'Catatan: live stream YouTube mungkin gagal diputar; lagu biasa aman.',
     ].join('\n'));
   return message.reply({ embeds: [embed] });

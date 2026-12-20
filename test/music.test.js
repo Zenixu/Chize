@@ -51,3 +51,95 @@ test('initMusic tanpa env Lavalink nonaktif dengan anggun', () => {
   delete process.env.LAVALINK_PASSWORD;
   assert.equal(initMusic({ on() {} }), null);
 });
+
+const { promoteTrack, recentHistory } = require('../src/music/queue');
+const {
+  parseSleepDuration,
+  parseSeekPosition,
+  musicSlashCommands,
+  buildSlashMessage,
+} = require('../src/music/slash');
+
+test('parseSleepDuration: format menit, jam, dan angka polos', () => {
+  assert.equal(parseSleepDuration('30m').ms, 30 * 60 * 1000);
+  assert.equal(parseSleepDuration('2h').ms, 2 * 60 * 60 * 1000);
+  assert.equal(parseSleepDuration('90').ms, 90 * 60 * 1000);
+  assert.equal(parseSleepDuration('24h').ms, 24 * 60 * 60 * 1000);
+  assert.equal(parseSleepDuration('off').off, true);
+});
+
+test('parseSleepDuration: lebih dari 24 jam dan format aneh ditolak', () => {
+  assert.match(parseSleepDuration('25h').error, /maksimal 24 jam/);
+  assert.match(parseSleepDuration('1441').error, /maksimal 24 jam/);
+  assert.ok(parseSleepDuration('besok').error);
+  assert.ok(parseSleepDuration('0m').error);
+});
+
+test('parseSeekPosition: detik, mm:ss, dan hh:mm:ss', () => {
+  assert.equal(parseSeekPosition('90'), 90000);
+  assert.equal(parseSeekPosition('1:30'), 90000);
+  assert.equal(parseSeekPosition('1:02:03'), 3723000);
+  assert.equal(parseSeekPosition('1:99'), null);
+  assert.equal(parseSeekPosition('abc'), null);
+});
+
+test('playnext: lagu terpilih ke depan, sebelumnya geser berurutan', () => {
+  const queue = createQueue();
+  addTracks(queue, ['A', 'B', 'C', 'D'].map((title) => ({ info: { title } })), 'u1');
+  advance(queue); // A main, antrean B C D
+  const moved = promoteTrack(queue, 1); // pilih C (nomor 2)
+  assert.equal(moved.info.title, 'C');
+  assert.deepEqual(queue.tracks.map((track) => track.info.title), ['C', 'B', 'D']);
+  advance(queue); // C main, B jadi berikutnya
+  assert.equal(queue.current.info.title, 'C');
+  assert.equal(queue.tracks[0].info.title, 'B');
+});
+
+test('recentHistory: terbaru dulu dan dibatasi 10', () => {
+  const queue = createQueue();
+  for (let i = 1; i <= 12; i += 1) queue.history.push({ info: { title: `L${i}` } });
+  const recent = recentHistory(queue, 10);
+  assert.equal(recent.length, 10);
+  assert.equal(recent[0].info.title, 'L12');
+  assert.equal(recent[9].info.title, 'L3');
+});
+
+test('musicSlashCommands: command wajib dan opsi autoplay enable/disable', () => {
+  const commands = musicSlashCommands();
+  const names = commands.map((command) => command.name);
+  for (const name of ['play', 'skip', 'queue', 'stop', 'pause', 'resume', 'autoplay',
+    'playnext', 'history', 'sleep', 'seek', 'previous', 'nowplaying', 'volume',
+    'loop', 'shuffle', 'lyrics', 'remove', 'clear']) {
+    assert.ok(names.includes(name), `slash /${name} ada`);
+  }
+  const autoplay = commands.find((command) => command.name === 'autoplay');
+  const mode = autoplay.options.find((option) => option.name === 'mode');
+  assert.equal(mode.required, true);
+  assert.deepEqual(mode.choices.map((choice) => choice.value), ['enable', 'disable']);
+  const play = commands.find((command) => command.name === 'play');
+  assert.equal(play.options[0].name, 'query');
+  assert.equal(play.options[0].required, true);
+});
+
+test('buildSlashMessage: reply pertama editReply, berikutnya followUp', async () => {
+  const calls = [];
+  const interaction = {
+    guild: { id: 'g1' },
+    channel: { id: 'c1' },
+    user: { id: 'u1' },
+    member: { voice: { channel: { id: 'v1' } } },
+    editReply: async (body) => { calls.push(['edit', body]); return { id: 'm1' }; },
+    followUp: async (body) => { calls.push(['follow', body]); return { id: 'm2' }; },
+  };
+  const message = buildSlashMessage(interaction);
+  assert.equal(message.author.id, 'u1');
+  assert.equal(message.member.voice.channel.id, 'v1');
+  const first = await message.reply('halo');
+  const second = await message.reply({ content: 'lagi' });
+  assert.equal(first.id, 'm1');
+  assert.equal(second.id, 'm2');
+  assert.deepEqual(calls, [
+    ['edit', { content: 'halo' }],
+    ['follow', { content: 'lagi' }],
+  ]);
+});

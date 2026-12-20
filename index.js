@@ -32,7 +32,15 @@ const {
 } = require('./src/games/truthOrDare');
 const { ACTION_NAMES, handleAction } = require('./src/actions');
 const { handleTopCommand, handleProfileCommand } = require('./src/leaderboard');
-const { initMusic, handlePlay, handleMusicCommand, handleMusicInteraction } = require('./src/music');
+const {
+  initMusic,
+  handlePlay,
+  handleMusicCommand,
+  handleMusicInteraction,
+  handleMusicSlashCommand,
+  MUSIC_SLASH_COMMAND_NAMES,
+  registerMusicSlashCommands,
+} = require('./src/music');
 
 // Kode Discord untuk interaksi yang sudah kedaluwarsa atau sudah dijawab.
 const STALE_INTERACTION_CODES = new Set([10062, 40060]);
@@ -60,7 +68,7 @@ client.on('messageCreate', async (message) => {
     if (askController && await askController.handleMessage(message)) return;
     if (voiceController && await voiceController.handleCommand(message)) return;
 
-    const musicMatch = message.content.trim().match(/^c!(play|pause|resume|skip|stop|queue|np|lyrics|remove|clear|loop|autoplay|shuffle|volume)(?:\s+([\s\S]*))?$/);
+    const musicMatch = message.content.trim().match(/^c!(playnext|play|pause|resume|skip|stop|queue|np|lyrics|remove|clear|loop|autoplay|shuffle|volume|history|sleep|seek|previous)(?:\s+([\s\S]*))?$/);
     if (musicMatch) {
       if (musicMatch[1] === 'play') await handlePlay(message, (musicMatch[2] ?? '').trim());
       else await handleMusicCommand(message, musicMatch[1], (musicMatch[2] ?? '').trim());
@@ -167,7 +175,8 @@ client.on('messageCreate', async (message) => {
 client.on('interactionCreate', async (interaction) => {
   if (interaction.isChatInputCommand?.()) {
     try {
-      if (interaction.commandName === 'help') await sendHelp(interaction, '');
+      if (MUSIC_SLASH_COMMAND_NAMES.has(interaction.commandName)) await handleMusicSlashCommand(interaction);
+      else if (interaction.commandName === 'help') await sendHelp(interaction, '');
       else if (interaction.commandName === 'menu') await sendMenu(interaction);
       else if (interaction.commandName === 'information') await sendInformation(interaction);
     } catch (error) {
@@ -213,6 +222,9 @@ client.once('clientReady', () => {
   askController = createAskController({ botId: client.user.id, hibernating: CHIZE_HIBERNATING });
   genController = createGenController();
   voiceController = createVoiceController({ hibernating: CHIZE_HIBERNATING });
+  registerMusicSlashCommands(client).catch((error) => {
+    console.error('Gagal mendaftarkan slash command musik:', error.message ?? error);
+  });
 });
 
 // Shoukaku harus dibuat sebelum login: connector-nya menunggu event ready.

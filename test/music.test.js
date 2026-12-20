@@ -108,8 +108,8 @@ test('musicSlashCommands: command wajib dan opsi autoplay enable/disable', () =>
   const commands = musicSlashCommands();
   const names = commands.map((command) => command.name);
   for (const name of ['play', 'skip', 'queue', 'stop', 'pause', 'resume', 'autoplay',
-    'playnext', 'history', 'sleep', 'seek', 'previous', 'nowplaying', 'volume',
-    'loop', 'shuffle', 'lyrics', 'remove', 'clear']) {
+    'playnext', 'history', 'sleep', 'previous', 'nowplaying', 'volume',
+    'loop', 'shuffle', 'lyrics', 'remove', 'clearqueue']) {
     assert.ok(names.includes(name), `slash /${name} ada`);
   }
   const autoplay = commands.find((command) => command.name === 'autoplay');

@@ -77,10 +77,10 @@ function musicSlashCommands() {
           { name: 'enable', value: 'enable' },
           { name: 'disable', value: 'disable' },
         )),
-    simple('playnext', 'Putar sekarang lagu nomor tertentu dari antrean')
+    simple('playnext', 'Putar sekarang lagu dari antrean berdasarkan id-nya')
       .addIntegerOption((option) => option
-        .setName('nomor')
-        .setDescription('Nomor lagu di antrean (lihat /queue)')
+        .setName('id')
+        .setDescription('Id lagu di antrean, cek dulu lewat /queue')
         .setRequired(true)
         .setMinValue(1)),
     simple('history', 'Lihat lagu yang sudah diputar, atau putar ulang salah satunya')
@@ -93,11 +93,6 @@ function musicSlashCommands() {
       .addStringOption((option) => option
         .setName('durasi')
         .setDescription('Contoh: 30m, 2h, 90 (menit), atau off untuk batal')
-        .setRequired(true)),
-    simple('seek', 'Loncat ke posisi tertentu di lagu')
-      .addStringOption((option) => option
-        .setName('posisi')
-        .setDescription('Contoh: 1:30 atau 90 (detik)')
         .setRequired(true)),
     simple('previous', 'Putar lagi lagu sebelumnya'),
     simple('nowplaying', 'Lihat lagu yang sedang diputar'),
@@ -123,13 +118,13 @@ function musicSlashCommands() {
       .addStringOption((option) => option
         .setName('judul')
         .setDescription('Judul lagu (kosongkan untuk lagu yang sedang diputar)')),
-    simple('remove', 'Buang lagu nomor tertentu dari antrean')
+    simple('remove', 'Buang lagu dari antrean berdasarkan id-nya')
       .addIntegerOption((option) => option
-        .setName('nomor')
-        .setDescription('Nomor lagu di antrean (lihat /queue)')
+        .setName('id')
+        .setDescription('Id lagu di antrean, cek dulu lewat /queue')
         .setRequired(true)
         .setMinValue(1)),
-    simple('clear', 'Kosongkan antrean (lagu saat ini tetap diputar)'),
+    simple('clearqueue', 'Kosongkan antrean (lagu saat ini tetap diputar)'),
   ].map((command) => command.toJSON());
 }
 
@@ -213,16 +208,15 @@ async function handleMusicSlashCommand(interaction, { handlePlay, handleMusicCom
   } else {
     const argsByCommand = {
       autoplay: () => options.getString('mode', true),
-      playnext: () => String(options.getInteger('nomor', true)),
+      playnext: () => String(options.getInteger('id', true)),
       history: () => String(options.getInteger('nomor') ?? ''),
       sleep: () => options.getString('durasi', true),
-      seek: () => options.getString('posisi', true),
       volume: () => String(options.getInteger('level', true)),
       loop: () => options.getString('mode', true),
       lyrics: () => options.getString('judul') ?? '',
-      remove: () => String(options.getInteger('nomor', true)),
+      remove: () => String(options.getInteger('id', true)),
     };
-    const command = name === 'nowplaying' ? 'np' : name;
+    const command = name === 'nowplaying' ? 'np' : name === 'clearqueue' ? 'clear' : name;
     await handleMusicCommand(message, command, (argsByCommand[name]?.() ?? '').trim());
   }
 

@@ -310,7 +310,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
-  `Musik sekarang punya slash command: \`/play\`, \`/skip\`, \`/queue\`, \`/stop\`, \`/pause\`, \`/resume\`, \`/autoplay\` (enable/disable), \`/playnext\`, \`/history\`, \`/sleep\` (maks 24 jam), \`/seek\`, \`/previous\`, \`/nowplaying\`, \`/volume\`, \`/loop\`, \`/shuffle\`, \`/lyrics\`, \`/remove\`, \`/clear\`. Prefix \`${PREFIX}\` tetap bisa dipakai.`,
+  `Musik sekarang punya slash command: \`/play\`, \`/skip\`, \`/queue\`, \`/stop\`, \`/pause\`, \`/resume\`, \`/autoplay\` (enable/disable), \`/playnext\`, \`/history\`, \`/sleep\` (maks 24 jam), \`/previous\`, \`/nowplaying\`, \`/volume\`, \`/loop\`, \`/shuffle\`, \`/lyrics\`, \`/remove\`, \`/clearqueue\`. Prefix \`${PREFIX}\` tetap bisa dipakai.`,
   `Autoplay sekarang langsung mengisi antrean pas dinyalakan, dan skip lagu juga memicu autoplay — tidak perlu menunggu lagu habis dulu.`,
   `Pilih lagu dari hasil pencarian \`${PREFIX}play\` sudah diperbaiki — dropdown dan tombol musik tidak bikin Chize crash lagi.`,
   `\`${PREFIX}ask\` dan \`${PREFIX}join\` sedang mati dulu ya, lagi tidak disambungkan. Musik dan game tetap jalan.`,
@@ -352,7 +352,7 @@ function sendMusicHelp(message) {
     .setColor(0x5865f2)
     .setTitle(`${PREFIX}help music — Musik`)
     .setDescription([
-      'Semua perintah musik juga tersedia sebagai slash command: `/play`, `/skip`, `/queue`, `/stop`, `/pause`, `/resume`, `/autoplay`, `/playnext`, `/history`, `/sleep`, `/seek`, `/previous`, `/nowplaying`, `/volume`, `/loop`, `/shuffle`, `/lyrics`, `/remove`, `/clear`.',
+      'Semua perintah musik juga tersedia sebagai slash command: `/play`, `/skip`, `/queue`, `/stop`, `/pause`, `/resume`, `/autoplay`, `/playnext`, `/history`, `/sleep`, `/previous`, `/nowplaying`, `/volume`, `/loop`, `/shuffle`, `/lyrics`, `/remove`, `/clearqueue`.',
       `\`${PREFIX}play <judul/link>\` — putar lagu (YouTube/Spotify), pilih dari hasil pencarian`,
       `\`${PREFIX}playnext <nomor>\` — putar sekarang lagu nomor itu dari antrean; lagu sebelumnya geser jadi antrean berikutnya`,
       `\`${PREFIX}pause\` / \`${PREFIX}resume\` — jeda / lanjut`,

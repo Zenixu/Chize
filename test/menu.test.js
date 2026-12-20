@@ -88,8 +88,8 @@ test('sendUpdateInfo menampilkan daftar pembaruan', async () => {
   await sendUpdateInfo(message);
   const embed = message.replies[0].embeds[0].toJSON();
 
-  assert.match(embed.description, /c!ta/);
-  assert.match(embed.description, /c!update/);
+  assert.match(embed.description, /c!play/);
+  assert.match(embed.description, /c!top/);
 });
 
 test('topik help ta, ship, tod, dan ask tersedia', async () => {

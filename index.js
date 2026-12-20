@@ -184,6 +184,8 @@ client.on('interactionCreate', async (interaction) => {
   const isNumberControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
     && interaction.customId?.startsWith('ta_');
   const isTodControl = interaction.isButton?.() && interaction.customId?.startsWith('tod_');
+  const isMusicControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
+    && interaction.customId?.startsWith('music_');
   if (!isGameButton && !isTriviaControl && !isCharacterControl && !isNumberControl && !isTodControl && !isMusicControl) return;
 
   try {

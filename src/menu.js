@@ -310,6 +310,8 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `Pilih lagu dari hasil pencarian \`${PREFIX}play\` sudah diperbaiki — dropdown dan tombol musik tidak bikin Chize crash lagi.`,
+  `\`${PREFIX}ask\` dan \`${PREFIX}join\` sedang mati dulu ya, lagi tidak disambungkan. Musik dan game tetap jalan.`,
   `\`${PREFIX}play <judul/link>\` — musik balik lagi! Chize bisa memutar lagu YouTube di voice channel, lengkap dengan antrean, loop, autoplay, dan lirik. Live stream mungkin gagal diputar. Ketik \`${PREFIX}help music\` buat daftarnya.`,
   `\`${PREFIX}top\` — papan skor XP dan coin per server; \`${PREFIX}top sk\`, \`${PREFIX}top trivia\`, \`${PREFIX}top tk\`, \`${PREFIX}top ta\` buat peringkat per game.`,
   `\`${PREFIX}profile\` — kartu profil simple: level, XP, coin, peringkat, total main.`,
@@ -396,7 +398,7 @@ function sendUpdateInfo(message) {
     .setColor(0x5865f2)
     .setTitle(`${PREFIX}update — Pembaruan Chize`)
     .setDescription(UPDATE_NOTES.map((note) => `• ${note}`).join('\n'))
-    .setFooter({ text: 'Diperbarui 18 Des 2026.' });
+    .setFooter({ text: 'Diperbarui 20 Des 2026.' });
 
   return message.reply({ embeds: [embed] });
 }

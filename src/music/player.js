@@ -5,6 +5,7 @@ const {
 const runtime = require('./runtime');
 const texts = require('./texts');
 const { getState, enqueue } = require('./state');
+const { schedulePersist } = require('./persistence');
 const { getTextChannel, sendTemporaryToChannel } = require('./shared');
 const { resolveAutoplay } = require('./autoplay');
 const {
@@ -38,6 +39,7 @@ function scheduleIdleLeave(guildId) {
     if (state.loadingPlaylist) return;
     runtime.shoukaku.leaveVoiceChannel(guildId).catch(() => null);
     clearQueue(state.queue);
+    schedulePersist(guildId, state);
     state.sessionOwnerId = null;
   }, MUSIC_IDLE_TIMEOUT_MS);
   state.idleTimer.unref?.();
@@ -71,6 +73,7 @@ function scheduleEmptyLeave(guildId) {
     if (hasHumansInVoice(guildId, channelId)) return;
     runtime.shoukaku.leaveVoiceChannel(guildId).catch(() => null);
     clearQueue(state.queue);
+    schedulePersist(guildId, state);
     state.sessionOwnerId = null;
   }, MUSIC_EMPTY_CHANNEL_TIMEOUT_MS);
   state.emptyTimer.unref?.();

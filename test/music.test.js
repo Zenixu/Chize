@@ -229,3 +229,106 @@ test('musicHelpPayload: halaman kategori gaya Jockie dengan navigasi', () => {
   const detail = musicHelpDetailPayload('play');
   assert.match(detail.embeds[0].toJSON().description, /Usage/);
 });
+
+test('persistence: serialisasi snapshot dan pulihkan current jadi antrean pertama', () => {
+  const {
+    serializeQueue, applySnapshot, isSnapshotFresh,
+  } = require('../src/music/persistence');
+  const track = (title) => ({
+    encoded: `enc-${title}`,
+    info: { title, author: 'Artis', length: 1000, requester: '123', uri: 'https://youtu.be/x' },
+  });
+  const state = {
+    queue: { current: track('A'), tracks: [track('B')], history: [track('Z')] },
+    sessionOwnerId: 'owner', volume: 80, loopMode: 'queue', autoplay: true,
+    channelId: 'chan', voiceChannelId: 'voice',
+  };
+  const snapshot = serializeQueue(state, 1000000);
+  assert.equal(snapshot.current.encoded, 'enc-A');
+  assert.equal(snapshot.tracks[0].info.uri, 'https://youtu.be/x');
+  assert.equal(isSnapshotFresh(snapshot, 1000000 + 1000), true);
+  assert.equal(isSnapshotFresh(snapshot, 1000000 + 7 * 60 * 60 * 1000), false);
+
+  const restored = {
+    queue: { current: null, tracks: [], history: [] },
+    sessionOwnerId: null, volume: 100, loopMode: 'off', autoplay: false,
+    channelId: null, voiceChannelId: null,
+  };
+  assert.equal(applySnapshot(restored, snapshot), 2);
+  assert.equal(restored.queue.current, null);
+  assert.deepEqual(restored.queue.tracks.map((t) => t.info.title), ['A', 'B']);
+  assert.equal(restored.sessionOwnerId, 'owner');
+  assert.equal(restored.loopMode, 'queue');
+});
+
+test('persistence: debounce menggabungkan tulis dan snapshot kosong dihapus', async () => {
+  const { createQueuePersistence } = require('../src/music/persistence');
+  const writes = [];
+  const deletes = [];
+  const db = {
+    collection: () => ({
+      doc: (id) => ({
+        set: async (data) => writes.push([id, data]),
+        delete: async () => deletes.push(id),
+        get: async () => ({ exists: false }),
+      }),
+    }),
+  };
+  const persistence = createQueuePersistence({ db, debounceMs: 10 });
+  const state = {
+    queue: {
+      current: { encoded: 'enc', info: { title: 'A' } }, tracks: [], history: [],
+    },
+    sessionOwnerId: null, volume: 100, loopMode: 'off', autoplay: false,
+    channelId: null, voiceChannelId: null,
+  };
+  persistence.schedulePersist('111', state);
+  persistence.schedulePersist('111', state);
+  persistence.schedulePersist('111', state);
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.equal(writes.length, 1);
+
+  state.queue.current = null;
+  await persistence.persistNow('111', state);
+  assert.deepEqual(deletes, ['111']);
+});
+
+test('persistence: restore membaca snapshot segar, basi dibersihkan', async () => {
+  const { createQueuePersistence, serializeQueue } = require('../src/music/persistence');
+  const state = {
+    queue: {
+      current: { encoded: 'enc', info: { title: 'A' } }, tracks: [], history: [],
+    },
+    sessionOwnerId: 'owner', volume: 100, loopMode: 'off', autoplay: false,
+    channelId: null, voiceChannelId: null,
+  };
+  let stored = serializeQueue(state, 5000);
+  let deleted = false;
+  const db = {
+    collection: () => ({
+      doc: () => ({
+        set: async () => {},
+        delete: async () => { deleted = true; },
+        get: async () => ({ exists: true, data: () => stored }),
+      }),
+    }),
+  };
+  const fresh = createQueuePersistence({ db, now: () => 6000 });
+  const target = {
+    queue: { current: null, tracks: [], history: [] },
+    sessionOwnerId: null, volume: 100, loopMode: 'off', autoplay: false,
+    channelId: null, voiceChannelId: null,
+  };
+  assert.equal(await fresh.restoreQueue('111', target), 1);
+  assert.equal(target.queue.tracks[0].info.title, 'A');
+
+  stored = serializeQueue(state, 0);
+  const stale = createQueuePersistence({ db, now: () => 7 * 60 * 60 * 1000 });
+  const target2 = {
+    queue: { current: null, tracks: [], history: [] },
+    sessionOwnerId: null, volume: 100, loopMode: 'off', autoplay: false,
+    channelId: null, voiceChannelId: null,
+  };
+  assert.equal(await stale.restoreQueue('111', target2), 0);
+  assert.equal(deleted, true);
+});

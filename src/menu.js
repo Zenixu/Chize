@@ -317,6 +317,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `Antrean musik sekarang persisten: tersimpan otomatis dan dipulihkan setelah bot restart atau pindah box, jadi antrean tidak hilang lagi di tengah sesi.`,
   `\`${PREFIX}help music\` dan \`/help topic:music\` sekarang berhalaman seperti bot musik besar: kategori Playback, Queue, Modes, Info, tombol << < > >>, dan dropdown buat detail tiap command.`,
   `Tampilan \`/history\` sekarang embed seperti queue, lengkap dengan dropdown buat memutar ulang lagu dan hilang sendiri setelah 1 menit.`,
   `Aturan musik: semua orang bisa menambahkan lagu, tapi skip/ganti lagu hanya bisa pemilik sesi (yang memasukkan Chize ke voice) atau requester lagu itu sendiri.`,

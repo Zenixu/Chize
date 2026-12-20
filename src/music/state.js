@@ -1,4 +1,5 @@
 const { createQueue } = require('./queue');
+const { schedulePersist, restoreQueue } = require('./persistence');
 
 const states = new Map();
 
@@ -24,6 +25,8 @@ function getState(guildId) {
       queueMessage: null,
       queueTimer: null,
       sessionOwnerId: null,
+      voiceChannelId: null,
+      restored: false,
       emptyTimer: null,
       idleTimer: null,
       sleepTimer: null,
@@ -44,7 +47,22 @@ function getState(guildId) {
  */
 function enqueue(guildId, task) {
   const state = getState(guildId);
-  state.ops = state.ops.then(task, task);
+  const run = async () => {
+    // Hook sentral persistensi: semua mutasi antrean (play, skip,
+    // previous, playnext, remove, clear, shuffle, stop, autoplay fill)
+    // berjalan lewat enqueue, jadi cukup di sini — pulihkan sekali di
+    // pemakaian pertama, lalu jadwalkan snapshot ter-debounce sesudahnya.
+    if (!state.restored) {
+      state.restored = true;
+      await restoreQueue(guildId, state).catch(() => null);
+    }
+    try {
+      return await task();
+    } finally {
+      schedulePersist(guildId, state);
+    }
+  };
+  state.ops = state.ops.then(run, run);
   return state.ops;
 }
 

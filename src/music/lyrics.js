@@ -25,7 +25,7 @@ function pickLyrics(results) {
     : null;
   if (!match) return null;
   return {
-    title: match.trackName ?? 'Lagu tidak diketahui',
+    title: match.trackName ?? 'Unknown track',
     artist: match.artistName ?? '-',
     lyrics: match.plainLyrics,
   };
@@ -68,7 +68,7 @@ function buildLyricsEmbed({ title, artist, lyrics }) {
     : lyrics;
   return new EmbedBuilder()
     .setColor(EMBED_COLOR)
-    .setTitle(`🎤 Lirik — ${title}`)
+    .setTitle(`🎤 Lyrics — ${title}`)
     .setDescription(`**${artist}**\n\n${text}`);
 }
 

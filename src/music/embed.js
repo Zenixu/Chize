@@ -16,7 +16,7 @@ const EMBED_COLOR = 0x5865f2;
 function trackInfo(track) {
   const info = track?.info ?? track ?? {};
   return {
-    title: info.title ?? 'Lagu tidak diketahui',
+    title: info.title ?? 'Unknown track',
     author: info.author ?? '-',
     length: info.length ?? 0,
     artworkUrl: info.artworkUrl ?? null,
@@ -57,14 +57,14 @@ function buildNowPlayingEmbed({
   const info = trackInfo(track);
   const embed = new EmbedBuilder()
     .setColor(EMBED_COLOR)
-    .setTitle(`${paused ? '⏸' : '🎵'} Sedang Diputar`)
+    .setTitle(`${paused ? '⏸ Paused' : '🎵 Now Playing'}`)
     .setDescription(`## **${info.title}**\n${info.author}`)
     .addFields(
-      { name: 'Diminta oleh', value: info.requester ? `<@${info.requester}>` : '-', inline: true },
-      { name: 'Durasi', value: `${formatDuration(position)} / ${formatDuration(info.length)}`, inline: true },
+      { name: 'Requested by', value: info.requester ? `<@${info.requester}>` : '-', inline: true },
+      { name: 'Duration', value: `${formatDuration(position)} / ${formatDuration(info.length)}`, inline: true },
     )
     .setFooter({
-      text: `Posisi queue: ${queuePosition}/${queueSize} • Volume: ${volume}% • Loop: ${loop} • Autoplay: ${autoplay ? 'on' : 'off'}`,
+      text: `Queue position: ${queuePosition}/${queueSize} • Volume: ${volume}% • Loop: ${loop} • Autoplay: ${autoplay ? 'on' : 'off'}`,
     });
 
   if (info.artworkUrl && /^https?:\/\//.test(info.artworkUrl)) {
@@ -123,12 +123,12 @@ function buildSearchPicker(query, tracks) {
   });
   const embed = new EmbedBuilder()
     .setColor(EMBED_COLOR)
-    .setTitle('🔎 Hasil pencarian')
+    .setTitle('🔎 Search results')
     .setDescription(`**${query}**\n\n${lines.join('\n')}`)
-    .setFooter({ text: 'Pilih salah satu lagu. Hanya peminta yang bisa memilih.' });
+    .setFooter({ text: 'Pick a track. Only the requester can choose.' });
   const select = new StringSelectMenuBuilder()
     .setCustomId('music_pick')
-    .setPlaceholder('Pilih lagu 1-10')
+    .setPlaceholder('Pick a track (1-10)')
     .addOptions(tracks.slice(0, 10).map((track, index) => {
       const info = trackInfo(track);
       return {
@@ -153,9 +153,9 @@ function buildQueueEmbed({ guildName, page }) {
   });
   return new EmbedBuilder()
     .setColor(EMBED_COLOR)
-    .setTitle(`🎼 Antrean — ${guildName}`)
-    .setDescription(lines.length ? lines.join('\n') : 'Antrean kosong.')
-    .setFooter({ text: `Halaman ${page.page + 1}/${page.totalPages}` });
+    .setTitle(`🎼 Queue — ${guildName}`)
+    .setDescription(lines.length ? lines.join('\n') : 'The queue is empty.')
+    .setFooter({ text: `Page ${page.page + 1}/${page.totalPages}` });
 }
 
 /**
@@ -174,7 +174,7 @@ function buildQueueControls(page) {
 
   const select = new StringSelectMenuBuilder()
     .setCustomId('music_promote')
-    .setPlaceholder('Pilih lagu untuk diputar sekarang')
+    .setPlaceholder('Pick a track to play now')
     .addOptions(page.items.slice(0, 10).map(({ index, track: item }) => {
       const info = trackInfo(item);
       return {

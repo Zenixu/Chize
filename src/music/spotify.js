@@ -65,7 +65,7 @@ function parseSpotifyEmbed(html, limit = MUSIC_QUEUE_LIMIT) {
  */
 async function fetchSpotifyEmbed(identifier) {
   const embedUrl = buildEmbedUrl(identifier);
-  if (!embedUrl) throw new Error('Format link Spotify tidak didukung.');
+  if (!embedUrl) throw new Error('Unsupported Spotify link format.');
 
   const response = await fetch(embedUrl, {
     headers: { 'User-Agent': 'Mozilla/5.0' },

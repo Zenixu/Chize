@@ -14,6 +14,7 @@ src/
   games/                         satu modul per game
   ai/                            resolver LLM, obrolan, dan konteks
   voice/                         voice chat, STT, LLM, dan TTS
+  music/                         musik Lavalink (UI Inggris; peta file di src/music/README.md)
 scripts/                         tugas maintenance yang dijalankan manual
   refresh-kbbi.js
   refresh-tebak-karakter.js
@@ -29,7 +30,7 @@ docs/                            PRD, arsitektur, dan panduan fitur
 
 ## Aturan folder dan file
 
-- Pertahankan folder domain di `src/actions`, `src/games`, `src/ai`, dan `src/voice`; jangan campur implementasi domain ke `index.js`.
+- Pertahankan folder domain di `src/actions`, `src/games`, `src/ai`, `src/voice`, dan `src/music`; jangan campur implementasi domain ke `index.js`.
 - Setiap fitur baru masuk ke folder domain terdekat. Buat subfolder hanya bila domain memiliki beberapa modul yang memang saling terkait.
 - Letakkan data runtime dan snapshot hanya di `data/<domain>/`; jangan taruh JSON katalog di `src/`, `scripts/`, atau root.
 - Letakkan script maintenance di `scripts/`. Script yang mengakses jaringan harus eksplisit/manual, punya timeout, validasi host dan schema, serta tidak dijalankan oleh test.

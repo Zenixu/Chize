@@ -58,7 +58,7 @@ const {
   parseSeekPosition,
   musicSlashCommands,
   buildSlashMessage,
-} = require('../src/music/slash');
+} = require('../src/music/handlers/slash');
 
 test('parseSleepDuration: format menit, jam, dan angka polos', () => {
   assert.equal(parseSleepDuration('30m').ms, 30 * 60 * 1000);
@@ -152,4 +152,46 @@ test('buildNowPlayingControls: Previous ganti Lirik, layout tiga baris rapi', ()
     ['music_loop', 'music_shuffle', 'music_autoplay'],
     ['music_voldown', 'music_volup', 'music_queue', 'music_stop'],
   ]);
+});
+
+test('embed musik berbahasa Inggris: Now Playing, Queue, search picker', () => {
+  const { buildNowPlayingEmbed, buildQueueEmbed, buildSearchPicker } = require('../src/music/embed');
+  const track = { info: { title: 'Tabun', author: 'YOASOBI', length: 200000, requester: '42' } };
+  const np = buildNowPlayingEmbed({ track, position: 0, queueSize: 9, autoplay: true }).toJSON();
+  assert.equal(np.title, '🎵 Now Playing');
+  assert.deepEqual(np.fields.map((f) => f.name), ['Requested by', 'Duration']);
+  assert.match(np.footer.text, /Queue position: 1\/9/);
+  assert.match(np.footer.text, /Autoplay: on/);
+  const queue = buildQueueEmbed({
+    guildName: 'Test',
+    page: { items: [{ index: 0, track }], page: 0, totalPages: 1 },
+  }).toJSON();
+  assert.match(queue.title, /Queue — Test/);
+  assert.match(queue.footer.text, /Page 1\/1/);
+  const picker = buildSearchPicker('tabun', [track]);
+  assert.match(picker.embeds[0].toJSON().title, /Search results/);
+});
+
+test('handler prefix: playnext dan history ter-routing (bukan handler tombol)', async () => {
+  const runtime = require('../src/music/runtime');
+  const { handleMusicCommand } = require('../src/music');
+  const replies = [];
+  const message = {
+    guild: { id: 'guild-test' },
+    channel: { id: 'chan-test' },
+    author: { id: '42' },
+    member: { voice: { channel: null } },
+    reply: async (content) => { replies.push(content); return { delete: async () => null }; },
+  };
+  runtime.shoukaku = { players: new Map([['guild-test', { paused: false }]]), connections: new Map() };
+  try {
+    await handleMusicCommand(message, 'playnext', '7');
+    await handleMusicCommand(message, 'history', '');
+    await handleMusicCommand(message, 'previous', '');
+  } finally {
+    runtime.shoukaku = null;
+  }
+  assert.match(replies[0], /Invalid track id/);
+  assert.match(replies[1], /No tracks have finished/);
+  assert.match(replies[2], /No previous track/);
 });

@@ -1,0 +1,186 @@
+const { MessageFlags } = require('discord.js');
+const runtime = require('../runtime');
+const texts = require('../texts');
+const { getState, enqueue } = require('../state');
+const {
+  getTextChannel, sendTemporaryToChannel, lyricsPayload, queuePayload,
+} = require('../shared');
+const { shouldSkipTrack } = require('../authorization');
+const { promoteTrack, addTracks, advance, shuffleQueue } = require('../queue');
+const { trackInfo } = require('../embed');
+const {
+  clearLeaveTimers, playCurrent, updateNowPlaying, playNext,
+  fillAutoplayQueue, attachPlayerEvents, stopMusic,
+} = require('../player');
+
+/**
+ * Proses tombol dan select menu music.
+ * @param {import('discord.js').Interaction} interaction interaksi Discord
+ * @returns {Promise<void>} selesai setelah interaksi diproses
+ */
+async function handleMusicInteraction(interaction) {
+  if (!runtime.shoukaku) {
+    await interaction.reply({ content: texts.notReadyShort, flags: MessageFlags.Ephemeral }).catch(() => null);
+    return;
+  }
+  if (interaction.customId === 'music_lyrics') {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => null);
+    if (!interaction.deferred) return;
+    const track = getState(interaction.guild.id).queue.current;
+    const payload = await lyricsPayload('', track);
+    await interaction.editReply(payload ?? { content: texts.lyricsNotFound }).catch(() => null);
+    return;
+  }
+
+  if (interaction.customId === 'music_pick') {
+    const state = getState(interaction.guild.id);
+    const picker = state.searchPickers?.get(interaction.message.id);
+    if (!picker) {
+      await interaction.reply({ content: texts.pickerExpired, flags: MessageFlags.Ephemeral }).catch(() => null);
+      return;
+    }
+    if (picker.requesterId !== interaction.user.id) {
+      await interaction.reply({ content: texts.onlyRequesterPick, flags: MessageFlags.Ephemeral }).catch(() => null);
+      return;
+    }
+    const track = picker.tracks[Number(interaction.values?.[0])];
+    if (!track) {
+      await interaction.reply({ content: texts.invalidPick, flags: MessageFlags.Ephemeral }).catch(() => null);
+      return;
+    }
+    clearTimeout(picker.timer);
+    state.searchPickers.delete(interaction.message.id);
+    await interaction.deferUpdate().catch(() => null);
+    await interaction.message.edit({ components: [] }).catch(() => null);
+    await enqueue(interaction.guild.id, async () => {
+      const player = runtime.shoukaku.players.get(interaction.guild.id);
+      const voiceChannelId = runtime.client.guilds.cache.get(interaction.guild.id)?.members.cache.get(picker.requesterId)?.voice.channelId;
+      if (!voiceChannelId || voiceChannelId !== picker.voiceChannelId) {
+        await sendTemporaryToChannel(picker.channelId, texts.sameVoiceChannel);
+        return;
+      }
+      track.info.requester = picker.requesterId;
+      addTracks(state.queue, [track], picker.requesterId);
+      clearLeaveTimers(state);
+      if (!player) {
+        const joined = await runtime.shoukaku.joinVoiceChannel({
+          guildId: interaction.guild.id,
+          channelId: picker.voiceChannelId,
+          shardId: 0,
+        });
+        attachPlayerEvents(interaction.guild.id, joined);
+      }
+      if (!state.queue.current) {
+        advance(state.queue);
+        await playCurrent(interaction.guild.id);
+      }
+      await updateNowPlaying(interaction.guild.id);
+      await sendTemporaryToChannel(interaction.guild.id, texts.nowPlayingTitle(trackInfo(track).title));
+    });
+    return;
+  }
+
+  const guildId = interaction.guild.id;
+  await enqueue(guildId, async () => {
+    const state = getState(guildId);
+    const player = runtime.shoukaku.players.get(guildId);
+
+    if (interaction.customId === 'music_close') {
+      await interaction.message.delete().catch(() => null);
+      if (state.queueMessage?.id === interaction.message.id) state.queueMessage = null;
+      if (state.controlMessage?.id === interaction.message.id) state.controlMessage = null;
+      return;
+    }
+    if (interaction.customId === 'music_promote') {
+      const index = Number(interaction.values?.[0]);
+      const moved = promoteTrack(state.queue, index);
+      if (!moved) {
+        await interaction.reply({ content: texts.trackNotInQueue, flags: MessageFlags.Ephemeral }).catch(() => null);
+        return;
+      }
+      state.queuePage = 0;
+      await interaction.deferUpdate().catch(() => null);
+      await playNext(guildId);
+      if (state.queueMessage) {
+        await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+      }
+      await sendTemporaryToChannel(guildId, texts.playingTitle(trackInfo(moved).title));
+      return;
+    }
+
+    await interaction.deferUpdate().catch(() => null);
+
+    switch (interaction.customId) {
+      case 'music_pause':
+        if (player) await player.setPaused(!player.paused);
+        await updateNowPlaying(guildId);
+        break;
+      case 'music_skip': {
+        if (!shouldSkipTrack(state.queue.current, interaction.user.id)) {
+          await interaction.followUp({ content: texts.onlyRequesterSkip, flags: MessageFlags.Ephemeral }).catch(() => null);
+          break;
+        }
+        if (player) await playNext(guildId);
+        break;
+      }
+      case 'music_previous': {
+        const previous = state.queue.history.at(-1);
+        if (!previous) {
+          await interaction.followUp({ content: texts.noPrevious, flags: MessageFlags.Ephemeral }).catch(() => null);
+          break;
+        }
+        state.queue.history.pop();
+        state.queue.tracks.unshift(previous);
+        await playNext(guildId);
+        break;
+      }
+      case 'music_loop': {
+        state.loopMode = state.loopMode === 'off' ? 'track' : state.loopMode === 'track' ? 'queue' : 'off';
+        await updateNowPlaying(guildId);
+        break;
+      }
+      case 'music_stop':
+        await stopMusic(guildId);
+        break;
+      case 'music_shuffle':
+        shuffleQueue(state.queue);
+        state.queuePage = 0;
+        if (state.queueMessage) await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+        break;
+      case 'music_voldown':
+      case 'music_volup': {
+        const step = interaction.customId === 'music_volup' ? 10 : -10;
+        state.volume = Math.min(100, Math.max(0, state.volume + step));
+        await player?.setGlobalVolume(state.volume);
+        await updateNowPlaying(guildId);
+        break;
+      }
+      case 'music_autoplay': {
+        state.autoplay = !state.autoplay;
+        if (state.autoplay) state.autoplayRequester = interaction.user.id;
+        await updateNowPlaying(guildId);
+        if (state.autoplay) await fillAutoplayQueue(guildId);
+        break;
+      }
+      case 'music_queue': {
+        const channel = await getTextChannel(guildId);
+        if (channel?.send) {
+          state.queueMessage = await channel.send(queuePayload(guildId)).catch(() => null);
+        }
+        break;
+      }
+      case 'music_prev':
+      case 'music_next': {
+        state.queuePage += interaction.customId === 'music_next' ? 1 : -1;
+        if (state.queueMessage) {
+          await state.queueMessage.edit(queuePayload(guildId)).catch(() => null);
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  });
+}
+
+module.exports = { handleMusicInteraction };

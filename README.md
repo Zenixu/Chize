@@ -50,9 +50,9 @@ hanya di RAM sesi dan tidak pernah menulis file.
 - `c!help trivia` — detail trivia.
 - `c!help ask` — detail obrolan Chize.
 - `c!help voice` — detail ngobrol suara.
-- `c!help music` — detail perintah musik.
-- `c!play <judul/link>` — putar lagu YouTube di voice channel; `c!pause`, `c!resume`, `c!skip`, `c!stop`, `c!queue`, `c!np`, `c!lyrics`, `c!remove`, `c!clear`, `c!loop`, `c!autoplay enable|disable`, `c!shuffle`, `c!volume`, `c!playnext <nomor>`, `c!history [nomor]`, `c!sleep <30m|2h|90|off>` (maksimal 24 jam), `c!seek <1:30|90>`, `c!previous` — kontrol musik. Butuh Lavalink dengan env `LAVALINK_HOST`/`LAVALINK_PORT`/`LAVALINK_PASSWORD`; live stream YouTube mungkin gagal diputar.
-- Slash command musik — `/play query:<link/judul>`, `/skip`, `/queue`, `/stop`, `/pause`, `/resume`, `/autoplay mode:enable|disable`, `/playnext id:<id antrean>`, `/history [nomor]`, `/sleep durasi:<30m|2h|90|off>`, `/seek posisi:<1:30|90>`, `/previous`, `/nowplaying`, `/volume level:<0-100>`, `/loop mode:off|track|queue`, `/shuffle`, `/lyrics [judul]`, `/remove id:<id antrean>`, `/clearqueue`. Didaftarkan sebagai global application commands saat bot ready; prefix `c!` tetap jalan.
+- `c!help music` — detail perintah musik (UI musik berbahasa Inggris).
+- `c!play <title/link>` — putar lagu YouTube di voice channel; `c!pause`, `c!resume`, `c!skip`, `c!stop`, `c!queue`, `c!np`, `c!lyrics`, `c!remove`, `c!clear`, `c!loop`, `c!autoplay enable|disable`, `c!shuffle`, `c!volume`, `c!playnext <id>`, `c!history [number]`, `c!sleep <minutes|off>` (maksimal 1440 menit), `c!seek <1:30|90>`, `c!previous` — kontrol musik. Butuh Lavalink dengan env `LAVALINK_HOST`/`LAVALINK_PORT`/`LAVALINK_PASSWORD`; live stream YouTube mungkin gagal diputar.
+- Slash command musik — `/play query:<title/link>`, `/skip`, `/queue`, `/stop`, `/pause`, `/resume`, `/autoplay mode:enable|disable`, `/playnext id:<queue id>`, `/history [number]`, `/sleep duration:<minutes|off>`, `/previous`, `/nowplaying`, `/volume level:<0-100>`, `/loop mode:off|track|queue`, `/shuffle`, `/lyrics [title]`, `/remove id:<queue id>`, `/clearqueue`. Didaftarkan sebagai global application commands saat bot ready; prefix `c!` tetap jalan. Struktur modul musik ada di `src/music/README.md`.
 - `c!gen <prompt>` — buat gambar dari prompt (butuh `GEN_IMAGE_URL` dan `GEN_IMAGE_TOKEN`).
 - `c!top` — papan skor XP total per server; `c!top sk|trivia|tk|ta` untuk per game.
 - `c!profile` / `c!profile @user` — profil pemain ringkas: level dan kemajuan XP, coin, peringkat server, dan total main.

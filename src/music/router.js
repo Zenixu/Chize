@@ -43,13 +43,13 @@ function classifyYoutube(url) {
     const id = url.pathname.split('/').filter(Boolean)[0];
     return id
       ? { source: 'youtube', kind: 'track', identifier: `https://www.youtube.com/watch?v=${id}` }
-      : { error: '❌ Link YouTube tidak valid.' };
+      : { error: '❌ Invalid YouTube link.' };
   }
 
   const parts = url.pathname.split('/').filter(Boolean);
   if (url.pathname === '/watch') {
     const id = url.searchParams.get('v');
-    if (!id) return { error: '❌ Link YouTube tidak punya video.' };
+    if (!id) return { error: '❌ That YouTube link has no video.' };
     const list = url.searchParams.get('list');
     if (list?.startsWith('RD')) {
       return {
@@ -60,13 +60,13 @@ function classifyYoutube(url) {
     }
     return id
       ? { source: 'youtube', kind: 'track', identifier: `https://www.youtube.com/watch?v=${id}` }
-      : { error: '❌ Link YouTube tidak punya video.' };
+      : { error: '❌ That YouTube link has no video.' };
   }
   if (parts[0] === 'playlist') {
     const list = url.searchParams.get('list');
     return list
       ? { source: 'youtube', kind: 'playlist', identifier: `https://www.youtube.com/playlist?list=${list}` }
-      : { error: '❌ Link playlist YouTube tidak punya ID.' };
+      : { error: '❌ That YouTube playlist link has no ID.' };
   }
   for (const prefix of ['shorts', 'embed', 'live']) {
     if (parts[0] === prefix && parts[1]) {
@@ -77,7 +77,7 @@ function classifyYoutube(url) {
   if (mix && mix.startsWith('RD')) {
     return { source: 'youtube', kind: 'playlist', identifier: `https://www.youtube.com/playlist?list=${mix}` };
   }
-  return { error: '❌ Format link YouTube tidak didukung.' };
+  return { error: '❌ Unsupported YouTube link format.' };
 }
 
 /**
@@ -96,17 +96,17 @@ function classifySpotify(input) {
   } else {
     const url = parseUrl(input);
     if (!url || url.hostname.toLowerCase() !== SPOTIFY_HOST) {
-      return { error: '❌ Host Spotify tidak dikenal.' };
+      return { error: '❌ Unknown Spotify host.' };
     }
     const parts = url.pathname.split('/').filter(Boolean);
     const index = parts.findIndex((part) => SPOTIFY_KINDS.has(part));
-    if (index < 0) return { error: '❌ Link Spotify bukan lagu, album, atau playlist.' };
+    if (index < 0) return { error: '❌ That Spotify link is not a track, album, or playlist.' };
     kind = parts[index];
     id = parts[index + 1];
   }
 
   if (!SPOTIFY_KINDS.has(kind) || !id) {
-    return { error: '❌ Link Spotify tidak valid.' };
+    return { error: '❌ Invalid Spotify link.' };
   }
   return {
     source: 'spotify',
@@ -122,7 +122,7 @@ function classifySpotify(input) {
  */
 function classifyInput(input) {
   const text = input.trim();
-  if (!text) return { error: '❌ Masukkan link YouTube/Spotify atau nama lagu.' };
+  if (!text) return { error: '❌ Enter a YouTube/Spotify link or a song name.' };
 
   if (!looksLikeUrl(text)) {
     return { source: 'youtube', kind: 'search', identifier: `ytsearch:${text}` };
@@ -130,12 +130,12 @@ function classifyInput(input) {
 
   const url = parseUrl(text);
   if (text.startsWith('spotify:')) return classifySpotify(text);
-  if (!url) return { error: '❌ URL tidak valid.' };
+  if (!url) return { error: '❌ Invalid URL.' };
 
   const host = url.hostname.toLowerCase();
   if (YOUTUBE_HOSTS.has(host)) return classifyYoutube(url);
   if (host === SPOTIFY_HOST) return classifySpotify(text);
-  return { error: '❌ Hanya link YouTube dan Spotify yang didukung.' };
+  return { error: '❌ Only YouTube and Spotify links are supported.' };
 }
 
 /**
@@ -152,7 +152,7 @@ function extractTracks(result) {
     return { tracks: result.data?.tracks ?? [], name: result.data?.info?.name ?? 'Playlist', error: null };
   }
   if (result.loadType === 'search') {
-    return { tracks: result.data ?? [], name: 'Hasil pencarian', error: null };
+    return { tracks: result.data ?? [], name: 'Search results', error: null };
   }
   return { tracks: [], name: '', error: result.loadType === 'error' ? 'error' : 'empty' };
 }

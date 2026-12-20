@@ -39,11 +39,11 @@ function sendMenu(message) {
         ].join('\n'),
       },
       {
-        name: '🎵 Musik',
+        name: '🎵 Music',
         value: [
-          `\`${PREFIX}play <judul/link>\` — putar lagu dari YouTube`,
-          `\`${PREFIX}queue\` — antrean, \`${PREFIX}skip\` — lewati, \`${PREFIX}stop\` — berhenti`,
-          `\`${PREFIX}help music\` — daftar perintah musik`,
+          `\`${PREFIX}play <title/link>\` — play a song from YouTube`,
+          `\`${PREFIX}queue\` — queue, \`${PREFIX}skip\` — skip, \`${PREFIX}stop\` — stop`,
+          `\`${PREFIX}help music\` — all music commands`,
         ].join('\n'),
       },
       {
@@ -310,6 +310,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `Music UI is now fully in English: Now Playing, Queue, Search results, Lyrics, and every music reply. The music code was also reorganized into tidy modules (player, queue, embeds, handlers) so it can move to its own bot someday.`,
   `Tombol musik dirapikan: baris pertama Previous, Pause/Resume, Skip; lalu Loop, Shuffle, Autoplay; terakhir Volume, Queue, End Session. Tombol Lirik diganti Previous — lirik tetap bisa lewat \`/lyrics\` atau \`${PREFIX}lyrics\`.`,
   `Musik sekarang punya slash command: \`/play\`, \`/skip\`, \`/queue\`, \`/stop\`, \`/pause\`, \`/resume\`, \`/autoplay\` (enable/disable), \`/playnext\`, \`/history\`, \`/sleep\` (maks 24 jam), \`/previous\`, \`/nowplaying\`, \`/volume\`, \`/loop\`, \`/shuffle\`, \`/lyrics\`, \`/remove\`, \`/clearqueue\`. Prefix \`${PREFIX}\` tetap bisa dipakai.`,
   `Autoplay sekarang langsung mengisi antrean pas dinyalakan, dan skip lagu juga memicu autoplay — tidak perlu menunggu lagu habis dulu.`,
@@ -351,25 +352,42 @@ function sendVoiceHelp(message) {
 function sendMusicHelp(message) {
   const embed = new EmbedBuilder()
     .setColor(0x5865f2)
-    .setTitle(`${PREFIX}help music — Musik`)
-    .setDescription([
-      'Semua perintah musik juga tersedia sebagai slash command: `/play`, `/skip`, `/queue`, `/stop`, `/pause`, `/resume`, `/autoplay`, `/playnext`, `/history`, `/sleep`, `/previous`, `/nowplaying`, `/volume`, `/loop`, `/shuffle`, `/lyrics`, `/remove`, `/clearqueue`.',
-      `\`${PREFIX}play <judul/link>\` — putar lagu (YouTube/Spotify), pilih dari hasil pencarian`,
-      `\`${PREFIX}playnext <nomor>\` — putar sekarang lagu nomor itu dari antrean; lagu sebelumnya geser jadi antrean berikutnya`,
-      `\`${PREFIX}pause\` / \`${PREFIX}resume\` — jeda / lanjut`,
-      `\`${PREFIX}skip\` — lewati lagu (peminta lagu saja), \`${PREFIX}previous\` — putar lagi lagu sebelumnya`,
-      `\`${PREFIX}seek <1:30|90>\` — loncat ke posisi tertentu di lagu`,
-      `\`${PREFIX}stop\` — hentikan musik dan keluar voice`,
-      `\`${PREFIX}queue\` — lihat antrean, \`${PREFIX}np\` — lagu yang sedang diputar`,
-      `\`${PREFIX}history [nomor]\` — lagu yang sudah diputar; pakai nomor buat putar ulang`,
-      `\`${PREFIX}sleep <30m|2h|90|off>\` — timer berhenti dan keluar voice, maksimal 24 jam`,
-      `\`${PREFIX}remove <nomor>\` — buang lagu dari antrean, \`${PREFIX}clear\` — kosongkan antrean`,
-      `\`${PREFIX}loop\` / \`${PREFIX}loop track\` / \`${PREFIX}loop queue\` / \`${PREFIX}loop off\``,
-      `\`${PREFIX}autoplay enable\` / \`${PREFIX}autoplay disable\` — lagu serupa otomatis setelah antrean habis`,
-      `\`${PREFIX}shuffle\` — acak antrean, \`${PREFIX}volume <0-100>\` — atur volume`,
-      `\`${PREFIX}lyrics [judul]\` — lirik lagu yang sedang diputar atau judul tertentu`,
-      'Catatan: live stream YouTube mungkin gagal diputar; lagu biasa aman.',
-    ].join('\n'));
+    .setTitle(`${PREFIX}help music — Music`)
+    .setDescription('Every music command also works as a slash command (`/play`, `/skip`, `/queue`, …). Music replies are in English.')
+    .addFields(
+      {
+        name: '▶️ Playback',
+        value: [
+          `\`/play query:<title/link>\` · \`${PREFIX}play <title/link>\` — play a song (YouTube/Spotify)`,
+          `\`/pause\` · \`/resume\` · \`/skip\` (requester only) · \`/previous\` · \`/stop\``,
+          `\`${PREFIX}seek <1:30|90>\` — jump to a position (prefix only)`,
+        ].join('\n'),
+      },
+      {
+        name: '🎼 Queue',
+        value: [
+          `\`/queue\` — show the queue with track ids`,
+          `\`/playnext id:<id>\` — play that queued track now, earlier tracks shift after it`,
+          `\`/remove id:<id>\` · \`/clearqueue\` · \`/shuffle\``,
+          `\`/history [number]\` — recently played tracks, replay one by number`,
+        ].join('\n'),
+      },
+      {
+        name: '🔁 Modes',
+        value: [
+          `\`/autoplay mode:enable|disable\` — similar songs when the queue ends`,
+          `\`/loop mode:off|track|queue\` · \`/volume level:<0-100>\``,
+          `\`/sleep duration:<minutes|off>\` — stop and leave after a timer (max 1440)`,
+        ].join('\n'),
+      },
+      {
+        name: 'ℹ️ Info',
+        value: [
+          `\`/nowplaying\` · \`/lyrics [title]\``,
+          'Note: YouTube live streams may fail to play; regular tracks are fine.',
+        ].join('\n'),
+      },
+    );
   return message.reply({ embeds: [embed] });
 }
 

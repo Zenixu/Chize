@@ -63,7 +63,7 @@ const TOTAL_PAGES = MUSIC_HELP_PAGES.length + 1;
  */
 function helpNavRow(page) {
   const button = (id, label, disabled) => new ButtonBuilder()
-    .setCustomId(`music_help_page:${id}`)
+    .setCustomId(`music_help_page:${id}:${label}`)
     .setLabel(label)
     .setStyle(ButtonStyle.Secondary)
     .setDisabled(disabled);

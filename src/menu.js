@@ -1,4 +1,4 @@
-const { EmbedBuilder } = require('discord.js');
+const { EmbedBuilder, MessageFlags } = require('discord.js');
 const { PREFIX } = require('./config');
 const { musicHelpPayload } = require('./music/help');
 
@@ -84,6 +84,12 @@ function sendMenu(message) {
  * @param {string} topic topik help
  * @returns {Promise<import('discord.js').Message>} balasan bot
  */
+function ephemeralIfSlash(message, payload) {
+  return message.isChatInputCommand?.()
+    ? { ...payload, flags: MessageFlags.Ephemeral }
+    : payload;
+}
+
 function sendHelp(message, topic) {
   if (topic === 'sk') return sendSkHelp(message);
   if (topic === 'trivia') return sendTriviaHelp(message);
@@ -114,7 +120,7 @@ function sendHelp(message, topic) {
       ].join('\n') },
     );
 
-  return message.reply({ embeds: [embed] });
+  return message.reply(ephemeralIfSlash(message, { embeds: [embed] }));
 }
 
 /**
@@ -355,7 +361,7 @@ function sendVoiceHelp(message) {
  * @returns {Promise<import('discord.js').Message>} balasan embed
  */
 function sendMusicHelp(message) {
-  return message.reply(musicHelpPayload(0));
+  return message.reply(ephemeralIfSlash(message, musicHelpPayload(0)));
 }
 
 /**

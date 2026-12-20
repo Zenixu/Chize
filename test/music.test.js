@@ -225,7 +225,7 @@ test('musicHelpPayload: halaman kategori gaya Jockie dengan navigasi', () => {
   assert.match(page.embeds[0].toJSON().description, /Playback/);
   const ids = page.components.flatMap((row) => row.toJSON().components.map((c) => c.custom_id));
   assert.ok(ids.includes('music_help_pick'));
-  assert.ok(ids.includes('music_help_page:0'));
+  assert.ok(ids.includes('music_help_page:0:<<'));
   const detail = musicHelpDetailPayload('play');
   assert.match(detail.embeds[0].toJSON().description, /Usage/);
 });

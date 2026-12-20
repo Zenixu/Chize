@@ -38,6 +38,7 @@ function scheduleIdleLeave(guildId) {
     if (state.loadingPlaylist) return;
     runtime.shoukaku.leaveVoiceChannel(guildId).catch(() => null);
     clearQueue(state.queue);
+    state.sessionOwnerId = null;
   }, MUSIC_IDLE_TIMEOUT_MS);
   state.idleTimer.unref?.();
 }
@@ -70,6 +71,7 @@ function scheduleEmptyLeave(guildId) {
     if (hasHumansInVoice(guildId, channelId)) return;
     runtime.shoukaku.leaveVoiceChannel(guildId).catch(() => null);
     clearQueue(state.queue);
+    state.sessionOwnerId = null;
   }, MUSIC_EMPTY_CHANNEL_TIMEOUT_MS);
   state.emptyTimer.unref?.();
 }
@@ -285,6 +287,7 @@ async function stopMusic(guildId) {
   state.loadingPlaylist = false;
   state.playlistLoadId += 1;
   clearQueue(state.queue);
+  state.sessionOwnerId = null;
   await runtime.shoukaku.leaveVoiceChannel(guildId).catch(() => null);
   if (state.controlMessage) {
     await state.controlMessage.delete().catch(() => null);

@@ -23,6 +23,7 @@ function getState(guildId) {
       controlMessage: null,
       queueMessage: null,
       queueTimer: null,
+      sessionOwnerId: null,
       emptyTimer: null,
       idleTimer: null,
       sleepTimer: null,

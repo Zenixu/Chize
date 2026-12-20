@@ -5,7 +5,7 @@ const { getState, enqueue } = require('../state');
 const {
   getTextChannel, sendTemporaryToChannel, lyricsPayload, queuePayload, touchQueueMessage,
 } = require('../shared');
-const { shouldSkipTrack } = require('../authorization');
+const { shouldSkipTrack, canControlTrack } = require('../authorization');
 const { promoteTrack, addTracks, advance, shuffleQueue } = require('../queue');
 const { trackInfo } = require('../embed');
 const {
@@ -69,6 +69,7 @@ async function handleMusicInteraction(interaction) {
           shardId: 0,
         });
         attachPlayerEvents(interaction.guild.id, joined);
+        state.sessionOwnerId = picker.requesterId;
       }
       if (!state.queue.current) {
         advance(state.queue);
@@ -92,6 +93,10 @@ async function handleMusicInteraction(interaction) {
       return;
     }
     if (interaction.customId === 'music_promote') {
+      if (!canControlTrack(state, interaction.user.id, state.queue.current)) {
+        await interaction.reply({ content: texts.onlyOwnerControl, flags: MessageFlags.Ephemeral }).catch(() => null);
+        return;
+      }
       const index = Number(interaction.values?.[0]);
       const moved = promoteTrack(state.queue, index);
       if (!moved) {
@@ -117,7 +122,7 @@ async function handleMusicInteraction(interaction) {
         await updateNowPlaying(guildId);
         break;
       case 'music_skip': {
-        if (!shouldSkipTrack(state.queue.current, interaction.user.id)) {
+        if (!shouldSkipTrack(state.queue.current, interaction.user.id, state.sessionOwnerId)) {
           await interaction.followUp({ content: texts.onlyRequesterSkip, flags: MessageFlags.Ephemeral }).catch(() => null);
           break;
         }
@@ -125,6 +130,10 @@ async function handleMusicInteraction(interaction) {
         break;
       }
       case 'music_previous': {
+        if (!canControlTrack(state, interaction.user.id, state.queue.current)) {
+          await interaction.followUp({ content: texts.onlyOwnerControl, flags: MessageFlags.Ephemeral }).catch(() => null);
+          break;
+        }
         const previous = state.queue.history.at(-1);
         if (!previous) {
           await interaction.followUp({ content: texts.noPrevious, flags: MessageFlags.Ephemeral }).catch(() => null);

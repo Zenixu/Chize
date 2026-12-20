@@ -4,7 +4,7 @@ const { getState, enqueue } = require('../state');
 const {
   replyTemporary, getTextChannel, lyricsPayload, validateVoice, queuePayload, touchQueueMessage,
 } = require('../shared');
-const { shouldSkipTrack } = require('../authorization');
+const { shouldSkipTrack, canControlTrack } = require('../authorization');
 const { parseSleepDuration, parseSeekPosition } = require('./slash');
 const {
   promoteTrack, removeTrack, clearUpcomingTracks, advance, shuffleQueue, recentHistory,
@@ -52,6 +52,7 @@ async function handleMusicCommand(message, command, args) {
         }
         const joined = await runtime.shoukaku.joinVoiceChannel({ guildId, channelId, shardId: 0 });
         attachPlayerEvents(guildId, joined);
+        state.sessionOwnerId = message.author.id;
         await message.reply(texts.joinedVoice(channelId));
         break;
       }
@@ -61,7 +62,7 @@ async function handleMusicCommand(message, command, args) {
         await updateNowPlaying(guildId);
         break;
       case 'skip': {
-        if (!shouldSkipTrack(state.queue.current, message.author.id)) {
+        if (!shouldSkipTrack(state.queue.current, message.author.id, state.sessionOwnerId)) {
           await replyTemporary(message, texts.onlyRequesterSkip);
           return;
         }
@@ -96,6 +97,11 @@ async function handleMusicCommand(message, command, args) {
         break;
       }
       case 'remove': {
+        const target = state.queue.tracks[Number(args) - 1];
+        if (target && !canControlTrack(state, message.author.id, target)) {
+          await replyTemporary(message, texts.onlyOwnerControl, 5000);
+          return;
+        }
         const removed = removeTrack(state.queue, Number(args) - 1);
         if (!removed) {
           await replyTemporary(message, texts.invalidQueueId, 5000);
@@ -110,6 +116,10 @@ async function handleMusicCommand(message, command, args) {
         break;
       }
       case 'clear': {
+        if (state.sessionOwnerId && state.sessionOwnerId !== message.author.id) {
+          await replyTemporary(message, texts.onlyOwnerControl, 5000);
+          return;
+        }
         const count = clearUpcomingTracks(state.queue);
         state.queuePage = 0;
         if (state.queueMessage) {
@@ -161,6 +171,10 @@ async function handleMusicCommand(message, command, args) {
         break;
       }
       case 'playnext': {
+        if (!canControlTrack(state, message.author.id, state.queue.current)) {
+          await replyTemporary(message, texts.onlyOwnerControl, 5000);
+          return;
+        }
         const moved = promoteTrack(state.queue, Number(args) - 1);
         if (!moved) {
           await replyTemporary(message, texts.invalidQueueId, 5000);
@@ -257,6 +271,10 @@ async function handleMusicCommand(message, command, args) {
         break;
       }
       case 'previous': {
+        if (!canControlTrack(state, message.author.id, state.queue.current)) {
+          await replyTemporary(message, texts.onlyOwnerControl, 5000);
+          return;
+        }
         const previous = state.queue.history.at(-1);
         if (!previous) {
           await replyTemporary(message, texts.noPrevious, 5000);

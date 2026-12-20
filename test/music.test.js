@@ -195,3 +195,14 @@ test('handler prefix: playnext dan history ter-routing (bukan handler tombol)', 
   assert.match(replies[1], /No tracks have finished/);
   assert.match(replies[2], /No previous track/);
 });
+
+test('authorization: pemilik sesi boleh skip/ganti, user lain tidak', () => {
+  const { shouldSkipTrack, canControlTrack } = require('../src/music/authorization');
+  const track = { info: { requester: 'user-a' } };
+  assert.equal(shouldSkipTrack(track, 'owner', 'owner'), true);
+  assert.equal(shouldSkipTrack(track, 'user-a', 'owner'), true);
+  assert.equal(shouldSkipTrack(track, 'user-b', 'owner'), false);
+  assert.equal(canControlTrack({ sessionOwnerId: 'owner' }, 'owner', track), true);
+  assert.equal(canControlTrack({ sessionOwnerId: 'owner' }, 'user-b', track), false);
+  assert.equal(canControlTrack({ sessionOwnerId: 'owner' }, 'user-a', track), true);
+});

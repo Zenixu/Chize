@@ -53,6 +53,7 @@ async function handlePlay(message, input) {
         shardId: 0,
       });
       attachPlayerEvents(guildId, player);
+      state.sessionOwnerId = message.author.id;
     }
 
     if (route.source === 'spotify') {

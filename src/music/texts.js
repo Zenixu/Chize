@@ -24,6 +24,7 @@ module.exports = {
   spotifyUnreadable: '❌ Could not read that Spotify playlist. Make sure it is public.',
   spotifyFirstMissing: '❌ Could not find the first playlist track on YouTube.',
   playlistLoaded: (name) => `🎵 Playlist ${name} loaded. The first track starts now; the rest queue up gradually.`,
+  playlistQueued: (name, position) => `🎵 Playlist ${name} loaded and queued from position ${position}; the rest queue up gradually.`,
   noResults: (input) => `❌ No tracks found for ${input}.`,
   loadFailed: '❌ Failed to load that source. Try another one.',
   queueFull: '❌ Queue is full (500 tracks).',

@@ -91,6 +91,7 @@ async function handlePlay(message, input) {
         return;
       }
 
+      let queuedPosition = null;
       if (!state.queue.current) {
         state.queue.current = staged.first;
         staged.first.info.requester = message.author.id;
@@ -98,9 +99,14 @@ async function handlePlay(message, input) {
         await updateNowPlaying(guildId);
       } else {
         staged.first.info.requester = message.author.id;
+        queuedPosition = state.queue.tracks.length + 1;
         addTracks(state.queue, [staged.first], message.author.id);
       }
-      await message.reply(texts.playlistLoaded(staged.name));
+      await message.reply(
+        queuedPosition
+          ? texts.playlistQueued(staged.name, queuedPosition)
+          : texts.playlistLoaded(staged.name),
+      );
       staged.remaining
         .then(() => enqueue(guildId, async () => {
           if (loadId !== state.playlistLoadId) return;

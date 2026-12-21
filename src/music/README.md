@@ -69,9 +69,9 @@ Antrean persisten: setiap perubahan antrean (lewat hook sentral di
 `state.enqueue`, ter-debounce 2 detik) menulis snapshot ke Firestore
 `musicQueues/{guildId}` — lagu aktif, antrean, history maks 10, pemilik
 sesi, volume/loop/autoplay, channel. Saat guild pertama memakai musik
-setelah bot start/rotasi box, snapshot < 6 jam dipulihkan (lagu aktif
+setelah bot start/rotasi box, snapshot < 24 jam dipulihkan (lagu aktif
 jadi antrean pertama, bot tidak otomatis join voice); semua snapshot
-segar dipulihkan sekaligus saat bot ready dan tercatat di log
+segar (< 24 jam) dipulihkan sekaligus saat bot ready dan tercatat di log
 (`Music queue restored for guild ...`), snapshot basi dibersihkan,
 stop menghapus snapshot. Saat shutdown (SIGTERM rotasi/deploy) snapshot
 dan akumulasi waktu dengar di-flush dulu sebelum lease dilepas. Butuh env Firebase yang sama dengan

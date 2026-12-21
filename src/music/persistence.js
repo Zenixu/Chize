@@ -18,7 +18,9 @@ const { MUSIC_QUEUE_LIMIT } = require('../config');
 const runtime = require('./runtime');
 
 const COLLECTION = 'musicQueues';
-const SNAPSHOT_TTL_MS = 6 * 60 * 60 * 1000;
+// 24 jam: jeda semalam (bot rotasi/mati, lanjut besok pagi) antrean
+// tetap bisa dipulihkan; lebih lama dari itu dianggap sesi lama.
+const SNAPSHOT_TTL_MS = 24 * 60 * 60 * 1000;
 const DEBOUNCE_MS = 2000;
 const HISTORY_LIMIT = 10;
 const RESTORE_TIMEOUT_MS = 3000;

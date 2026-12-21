@@ -247,7 +247,8 @@ test('persistence: serialisasi snapshot dan pulihkan current jadi antrean pertam
   assert.equal(snapshot.current.encoded, 'enc-A');
   assert.equal(snapshot.tracks[0].info.uri, 'https://youtu.be/x');
   assert.equal(isSnapshotFresh(snapshot, 1000000 + 1000), true);
-  assert.equal(isSnapshotFresh(snapshot, 1000000 + 7 * 60 * 60 * 1000), false);
+  assert.equal(isSnapshotFresh(snapshot, 1000000 + 9 * 60 * 60 * 1000), true);
+  assert.equal(isSnapshotFresh(snapshot, 1000000 + 25 * 60 * 60 * 1000), false);
 
   const restored = {
     queue: { current: null, tracks: [], history: [] },
@@ -323,7 +324,7 @@ test('persistence: restore membaca snapshot segar, basi dibersihkan', async () =
   assert.equal(target.queue.tracks[0].info.title, 'A');
 
   stored = serializeQueue(state, 0);
-  const stale = createQueuePersistence({ db, now: () => 7 * 60 * 60 * 1000 });
+  const stale = createQueuePersistence({ db, now: () => 25 * 60 * 60 * 1000 });
   const target2 = {
     queue: { current: null, tracks: [], history: [] },
     sessionOwnerId: null, volume: 100, loopMode: 'off', autoplay: false,

@@ -1,3 +1,6 @@
 .env
 node_modules
 tmp/
+
+# Ingatan user runtime (utama di Firestore, file lokal cache/fallback)
+data/ai/user-memory.json

@@ -12,7 +12,7 @@ const { PREFIX } = require('../config');
 const DISCORD_MAX_GLOBAL_COMMANDS = 100;
 const GAMES_INTERACTION_PREFIX = 'games_';
 const GAMES_SELECT_CUSTOM_ID = 'games_select';
-const GAME_WEB_BASE_URL = process.env.GAME_WEB_BASE_URL || 'https://chize-games.pages.dev';
+const GAME_WEB_BASE_URL = process.env.GAME_WEB_BASE_URL || 'https://game.chiize.my.id';
 
 const GAME_STATUS = {
   SOON: 'soon',

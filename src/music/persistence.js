@@ -92,6 +92,8 @@ function serializeQueue(state, now = Date.now()) {
     autoplay: Boolean(state.autoplay),
     channelId: state.channelId ?? null,
     voiceChannelId: state.voiceChannelId ?? null,
+    positionMs: Math.max(0, Number(state.positionMs) || 0),
+    wasPlaying: Boolean(state.wasPlaying),
     updatedAt: now,
   };
 }
@@ -134,6 +136,9 @@ function applySnapshot(state, snapshot) {
   state.autoplay = Boolean(snapshot.autoplay);
   if (snapshot.channelId) state.channelId = snapshot.channelId;
   state.voiceChannelId = snapshot.voiceChannelId ?? null;
+  state.resumePositionMs = Math.max(0, Number(snapshot.positionMs) || 0);
+  state.resumeWasPlaying = Boolean(snapshot.wasPlaying);
+  state.resumeSnapshotAt = Number(snapshot.updatedAt) || 0;
   return state.queue.tracks.length;
 }
 
@@ -208,6 +213,9 @@ function createQueuePersistence(options = {}) {
       state.voiceChannelId = runtime.shoukaku?.connections?.get(guildId)?.channelId
         ?? state.voiceChannelId
         ?? null;
+      const player = runtime.shoukaku?.players?.get(guildId);
+      state.positionMs = player && state.queue.current ? (player.position ?? 0) : 0;
+      state.wasPlaying = Boolean(player && !player.paused && state.queue.current);
       const snapshot = serializeQueue(state, now());
       const ref = firestore.collection(COLLECTION).doc(String(guildId));
       if (!snapshot.current && !snapshot.tracks.length && !snapshot.history.length) {

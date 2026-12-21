@@ -2,10 +2,11 @@ const { Shoukaku, Connectors } = require('shoukaku');
 const runtime = require('./runtime');
 const { getState } = require('./state');
 const {
-  scheduleEmptyLeave, stopMusic, shouldHandleFailure, clearNowPlayingMessage,
+  scheduleEmptyLeave, stopMusic, shouldHandleFailure, clearNowPlayingMessage, playCurrent, updateNowPlaying, attachPlayerEvents,
 } = require('./player');
 const { shouldSkipTrack } = require('./authorization');
-const { restoreAllQueues } = require('./persistence');
+const { restoreAllQueues, schedulePersist } = require('./persistence');
+const { advance } = require('./queue');
 const { defaultListeningTracker, SAMPLE_MS } = require('./listening');
 const { flushAllPersist } = require('./state');
 const { handlePlay } = require('./handlers/play');
@@ -71,6 +72,7 @@ function initMusic(discordClient) {
           listenerIds.push(voiceState.id ?? voiceState.member?.id);
         }
       }
+      if (player && !player.paused && state.queue.current) schedulePersist(guildId, state);
       defaultListeningTracker.sample(guildId, {
         playing: Boolean(player && !player.paused && state.queue.current),
         track: state.queue.current,
@@ -108,8 +110,34 @@ function handleMusicSlashCommand(interaction) {
  * Pulihkan semua antrean persisten setelah bot ready (rotasi/restart).
  * @returns {Promise<number>} jumlah guild yang antreannya dipulihkan
  */
-function restorePersistedQueues() {
-  return restoreAllQueues(getState);
+async function restorePersistedQueues() {
+  const restored = await restoreAllQueues(getState);
+  // Handover nyaris tanpa jeda: bila snapshot segar (<10 menit) dan lagu
+  // sedang diputar saat box lama mati, langsung join voice lagi dan
+  // lanjut dari posisi tersimpan tanpa menunggu perintah user.
+  for (const guild of runtime.client.guilds.cache.values()) {
+    const state = getState(guild.id);
+    const fresh = state.resumeSnapshotAt && Date.now() - state.resumeSnapshotAt < 10 * 60 * 1000;
+    if (!fresh || !state.resumeWasPlaying || !state.voiceChannelId || !state.queue.tracks.length) continue;
+    const humans = guild.voiceStates.cache.some(
+      (vs) => vs.channelId === state.voiceChannelId && !vs.member?.user?.bot,
+    );
+    if (!humans) continue;
+    try {
+      const player = await runtime.shoukaku.joinVoiceChannel({
+        guildId: guild.id, channelId: state.voiceChannelId, shardId: 0,
+      });
+      attachPlayerEvents(guild.id, player);
+      if (advance(state.queue)) {
+        await playCurrent(guild.id, state.resumePositionMs || 0);
+        await updateNowPlaying(guild.id);
+        console.log(`Music auto-resumed for guild ${guild.id} at ${state.resumePositionMs || 0}ms.`);
+      }
+    } catch (error) {
+      console.error('Music auto-resume:', error.message);
+    }
+  }
+  return restored;
 }
 
 /**

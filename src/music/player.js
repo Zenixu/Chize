@@ -85,13 +85,13 @@ function scheduleEmptyLeave(guildId) {
  * @param {string} guildId ID guild
  * @returns {Promise<void>} selesai setelah perintah play dikirim
  */
-async function playCurrent(guildId) {
+async function playCurrent(guildId, startPositionMs = 0) {
   const state = getState(guildId);
   const player = runtime.shoukaku.players.get(guildId);
   const track = state.queue.current;
   if (!player || !track) return;
   if (player.paused) await player.setPaused(false);
-  await player.playTrack({ track: { encoded: track.encoded } });
+  await player.playTrack({ track: { encoded: track.encoded }, position: Math.max(0, startPositionMs) });
 }
 
 /**

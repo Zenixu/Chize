@@ -5,7 +5,10 @@ const { getState, enqueue } = require('../state');
 const {
   getTextChannel, sendTemporaryToChannel, lyricsPayload, queuePayload, touchQueueMessage,
 } = require('../shared');
-const { shouldSkipTrack, canControlTrack } = require('../authorization');
+const { canControlTrack } = require('../authorization');
+const { attemptSkip } = require('../skip');
+const { saveCurrentToFavorites, playFavoriteTrack } = require('./favorites');
+const { defaultFavoritesStore } = require('../favorites');
 const { promoteTrack, addTracks, advance, shuffleQueue, recentHistory } = require('../queue');
 const { trackInfo } = require('../embed');
 const { musicHelpPayload, musicHelpDetailPayload } = require('../help');
@@ -127,6 +130,24 @@ async function handleMusicInteraction(interaction) {
       await sendTemporaryToChannel(guildId, texts.historyQueued(trackInfo(track).title));
       return;
     }
+    if (interaction.customId === 'music_favorite_pick') {
+      const favorites = await defaultFavoritesStore.listFavorites(interaction.user.id);
+      const track = favorites?.[Number(interaction.values?.[0])];
+      if (!track) {
+        await interaction.reply({ content: texts.favoriteInvalidNumber, flags: MessageFlags.Ephemeral }).catch(() => null);
+        return;
+      }
+      await interaction.deferUpdate().catch(() => null);
+      await interaction.message.delete().catch(() => null);
+      const result = await playFavoriteTrack({
+        guild: interaction.guild,
+        channel: interaction.channel,
+        author: interaction.user,
+        member: interaction.member,
+      }, track);
+      await sendTemporaryToChannel(guildId, result);
+      return;
+    }
     if (interaction.customId === 'music_promote') {
       if (!canControlTrack(state, interaction.user.id, state.queue.current)) {
         await interaction.reply({ content: texts.onlyOwnerControl, flags: MessageFlags.Ephemeral }).catch(() => null);
@@ -157,11 +178,22 @@ async function handleMusicInteraction(interaction) {
         await updateNowPlaying(guildId);
         break;
       case 'music_skip': {
-        if (!shouldSkipTrack(state.queue.current, interaction.user.id, state.sessionOwnerId)) {
-          await interaction.followUp({ content: texts.onlyRequesterSkip, flags: MessageFlags.Ephemeral }).catch(() => null);
-          break;
+        if (!player) break;
+        const result = await attemptSkip(guildId, interaction.user.id);
+        if (result.action === 'vote') {
+          await sendTemporaryToChannel(guildId, texts.voteSkipProgress(result.votes, result.needed));
+        } else if (result.action === 'already') {
+          await interaction.followUp({ content: texts.voteSkipAlready(result.votes, result.needed), flags: MessageFlags.Ephemeral }).catch(() => null);
+        } else if (result.action === 'not-in-voice') {
+          await interaction.followUp({ content: texts.voteSkipNotInVoice, flags: MessageFlags.Ephemeral }).catch(() => null);
+        } else if (result.voted) {
+          await sendTemporaryToChannel(guildId, texts.voteSkipPassed(result.votes, result.needed));
         }
-        if (player) await playNext(guildId);
+        break;
+      }
+      case 'music_favorite': {
+        const result = await saveCurrentToFavorites(guildId, interaction.user.id);
+        await interaction.followUp({ content: result, flags: MessageFlags.Ephemeral }).catch(() => null);
         break;
       }
       case 'music_previous': {

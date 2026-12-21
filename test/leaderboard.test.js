@@ -211,11 +211,13 @@ test('game batal/dihentikan paksa tidak memberi hadiah di semua game', () => {
 });
 
 test('parse argumen c!top hanya menerima total atau game yang dikenal', () => {
-  assert.deepEqual(parseTopArg(''), { ok: true, game: null });
-  assert.deepEqual(parseTopArg(' sk '), { ok: true, game: 'sk' });
-  assert.deepEqual(parseTopArg('TRIVIA'), { ok: true, game: 'trivia' });
-  assert.deepEqual(parseTopArg('tk'), { ok: true, game: 'tk' });
-  assert.deepEqual(parseTopArg('ta'), { ok: true, game: 'ta' });
+  assert.deepEqual(parseTopArg(''), { ok: true, game: null, music: false });
+  assert.deepEqual(parseTopArg('total'), { ok: true, game: null, music: false });
+  assert.deepEqual(parseTopArg('music'), { ok: true, game: null, music: true });
+  assert.deepEqual(parseTopArg(' sk '), { ok: true, game: 'sk', music: false });
+  assert.deepEqual(parseTopArg('TRIVIA'), { ok: true, game: 'trivia', music: false });
+  assert.deepEqual(parseTopArg('tk'), { ok: true, game: 'tk', music: false });
+  assert.deepEqual(parseTopArg('ta'), { ok: true, game: 'ta', music: false });
   assert.equal(parseTopArg('ship').ok, false);
   assert.equal(parseTopArg('../../etc').ok, false);
   assert.equal(parseTopArg('sk extra').ok, false);
@@ -310,7 +312,7 @@ test('c!top saat papan skor nonaktif membalas santai', async () => {
 test('c!top argumen tidak dikenal membalas format', async () => {
   const msg = fakeTopMessage();
   await handleTopCommand(msg, 'ship', createFakeStore());
-  assert.match(msg.replies[0], /c!top sk\|trivia\|tk\|ta/);
+  assert.match(msg.replies[0], /c!top music\|sk\|trivia\|tk\|ta/);
 });
 
 test('c!top menampilkan peringkat dari store', async () => {

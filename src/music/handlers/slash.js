@@ -123,6 +123,19 @@ function musicSlashCommands() {
         .setRequired(true)
         .setMinValue(1)),
     simple('clearqueue', 'Remove all tracks from the queue'),
+    simple('favorite', 'Save the current track to your favorites'),
+    simple('favorites', 'Show your favorites, or play one by number')
+      .addIntegerOption((option) => option
+        .setName('number')
+        .setDescription('Favorite number to play (leave empty to list)')
+        .setMinValue(1)),
+    simple('unfavorite', 'Remove a track from your favorites by number')
+      .addIntegerOption((option) => option
+        .setName('number')
+        .setDescription('Favorite number from /favorites')
+        .setRequired(true)
+        .setMinValue(1)),
+    simple('voteskip', 'Vote to skip the current track'),
   ].map((command) => command.toJSON());
 }
 
@@ -138,8 +151,24 @@ async function registerMusicSlashCommands(client) {
   const definitions = musicSlashCommands();
   const existing = await client.application.commands.fetch();
   const kept = [...existing.values()]
-    .filter((command) => !MUSIC_SLASH_COMMAND_NAMES.has(command.name) && command.name !== 'help')
+    .filter((command) => !MUSIC_SLASH_COMMAND_NAMES.has(command.name)
+      && command.name !== 'help' && command.name !== 'top')
     .map((command) => command.toJSON());
+  const topCommand = new SlashCommandBuilder()
+    .setName('top')
+    .setDescription('Papan skor Chize di server ini')
+    .addStringOption((option) => option
+      .setName('category')
+      .setDescription('Kategori papan skor')
+      .addChoices(
+        { name: 'total', value: 'total' },
+        { name: 'music', value: 'music' },
+        { name: 'sk', value: 'sk' },
+        { name: 'trivia', value: 'trivia' },
+        { name: 'tk', value: 'tk' },
+        { name: 'ta', value: 'ta' },
+      ))
+    .toJSON();
   const helpCommand = new SlashCommandBuilder()
     .setName('help')
     .setDescription('Tampilkan daftar topik bantuan Chize')
@@ -153,7 +182,7 @@ async function registerMusicSlashCommands(client) {
         { name: 'ask', value: 'ask' },
       ))
     .toJSON();
-  await client.application.commands.set([...kept, helpCommand, ...definitions]);
+  await client.application.commands.set([...kept, helpCommand, topCommand, ...definitions]);
   console.log(`Music slash commands registered: ${definitions.length}.`);
 }
 
@@ -226,6 +255,8 @@ async function handleMusicSlashCommand(interaction, { handlePlay, handleMusicCom
       loop: () => options.getString('mode', true),
       lyrics: () => options.getString('title') ?? '',
       remove: () => String(options.getInteger('id', true)),
+      favorites: () => String(options.getInteger('number') ?? ''),
+      unfavorite: () => String(options.getInteger('number', true)),
     };
     const command = name === 'nowplaying' ? 'np' : name === 'clearqueue' ? 'clear' : name;
     await handleMusicCommand(message, command, (argsByCommand[name]?.() ?? '').trim());

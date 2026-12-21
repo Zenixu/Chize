@@ -105,6 +105,7 @@ function buildNowPlayingControls(paused = false, autoplay = false, loop = 'off')
       new ButtonBuilder().setCustomId('music_voldown').setLabel('🔉 Volume -').setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId('music_volup').setLabel('🔊 Volume +').setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId('music_queue').setLabel('📼 Queue').setStyle(ButtonStyle.Secondary),
+      new ButtonBuilder().setCustomId('music_favorite').setLabel('⭐ Favorite').setStyle(ButtonStyle.Secondary),
       new ButtonBuilder().setCustomId('music_stop').setLabel('⏹ End Session').setStyle(ButtonStyle.Danger),
     ),
   ];
@@ -229,6 +230,51 @@ function buildHistoryControls(tracks) {
   return [new ActionRowBuilder().addComponents(select), buttons];
 }
 
+/**
+ * Embed daftar favorit user.
+ * @param {object} options opsi embed
+ * @returns {EmbedBuilder} embed favorites
+ */
+function buildFavoritesEmbed({ displayName, tracks }) {
+  const shown = tracks.slice(0, 25);
+  const lines = shown.map((track, index) => {
+    const info = trackInfo(track);
+    return `**${index + 1}.** ${info.title} — ${info.author} • ${formatDuration(info.length)}`;
+  });
+  if (tracks.length > shown.length) {
+    lines.push(`…and ${tracks.length - shown.length} more. Play one with \`/favorites number:<n>\`.`);
+  }
+  return new EmbedBuilder()
+    .setColor(EMBED_COLOR)
+    .setTitle(`⭐ ${displayName}'s Favorites`)
+    .setDescription(lines.length ? lines.join('\n') : 'No favorites yet.')
+    .setFooter({ text: 'Pick a track below to play it, or use /favorites number:<n>' });
+}
+
+/**
+ * Select menu putar favorit + tombol close.
+ * @param {Array<object>} tracks daftar favorit
+ * @returns {Array<ActionRowBuilder>} baris komponen
+ */
+function buildFavoritesControls(tracks) {
+  const buttons = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId('music_close').setLabel('✖ Close').setStyle(ButtonStyle.Danger),
+  );
+  if (!tracks.length) return [buttons];
+  const select = new StringSelectMenuBuilder()
+    .setCustomId('music_favorite_pick')
+    .setPlaceholder('Pick a favorite to play')
+    .addOptions(tracks.slice(0, 25).map((track, index) => {
+      const info = trackInfo(track);
+      return {
+        label: `${index + 1}. ${info.title}`.slice(0, 100),
+        value: String(index),
+        description: String(info.author).slice(0, 100),
+      };
+    }));
+  return [new ActionRowBuilder().addComponents(select), buttons];
+}
+
 module.exports = {
   trackInfo,
   formatDuration,
@@ -239,4 +285,6 @@ module.exports = {
   buildQueueControls,
   buildHistoryEmbed,
   buildHistoryControls,
+  buildFavoritesEmbed,
+  buildFavoritesControls,
 };

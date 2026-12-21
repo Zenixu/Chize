@@ -37,9 +37,16 @@ memakai whisper-server persisten. Jalur CLI lewat `VOICE_STT_PROVIDER=cli` + `VO
 Variabel TTS sudah ada default di `.env.example`. Piper bisa dipakai lewat `VOICE_TTS_PROVIDER=piper`.
 Cara start whisper-server ada di `docs/voice-chat-prd.md`.
 
-`c!ask` menyimpan bahasa dan cuplikan gaya bicara tiap user di `data/ai/user-memory.json`
-(field `style`) supaya Chize menyesuaikan cara mengetik per orang. Voice memakai gaya yang sama
-hanya di RAM sesi dan tidak pernah menulis file.
+`c!ask` dan `c!join` sedang mati dulu (hibernasi di `src/config.js`, atas kata
+pemilik) sampai dinyalakan lagi; musik dan game tetap jalan. Ingatan per user
+(nama panggilan, fakta, riwayat, gaya bicara) disimpan utama di Firestore
+`userMemory/{userId}` supaya sama di semua box Instabox; file
+`data/ai/user-memory.json` jadi cache/fallback dan sumber migrasi
+(`node scripts/migrate-user-memory.js` per box, digabung bukan ditimpa).
+Bot juga memegang lease tunggal Firestore `botLease/current`
+(`CHIZE_BOX_ID` per box di `.env`): box standby yang menyala sendiri tidak
+login Discord selama box aktif masih memegang lease, jadi tidak ada balasan
+dobel saat rotasi.
 
 ## Command
 
@@ -51,10 +58,10 @@ hanya di RAM sesi dan tidak pernah menulis file.
 - `c!help ask` — detail obrolan Chize.
 - `c!help voice` — detail ngobrol suara.
 - `c!help music` — detail perintah musik (UI musik berbahasa Inggris).
-- `c!play <title/link>` — putar lagu YouTube di voice channel; `c!pause`, `c!resume`, `c!skip`, `c!stop`, `c!queue`, `c!np`, `c!lyrics`, `c!remove`, `c!clear`, `c!loop`, `c!autoplay enable|disable`, `c!shuffle`, `c!volume`, `c!playnext <id>`, `c!history [number]`, `c!sleep <minutes|off>` (maksimal 1440 menit), `c!seek <1:30|90>`, `c!previous` — kontrol musik. Butuh Lavalink dengan env `LAVALINK_HOST`/`LAVALINK_PORT`/`LAVALINK_PASSWORD`; live stream YouTube mungkin gagal diputar.
-- Slash command musik — `/play query:<title/link>`, `/skip`, `/queue`, `/stop`, `/pause`, `/resume`, `/autoplay mode:enable|disable`, `/playnext id:<queue id>`, `/history [number]`, `/sleep duration:<minutes|off>`, `/previous`, `/nowplaying`, `/volume level:<0-100>`, `/loop mode:off|track|queue`, `/shuffle`, `/lyrics [title]`, `/remove id:<queue id>`, `/clearqueue`. Didaftarkan sebagai global application commands saat bot ready; prefix `c!` tetap jalan. Struktur modul musik ada di `src/music/README.md`.
+- `c!play <title/link>` — putar lagu YouTube di voice channel; `c!pause`, `c!resume`, `c!skip`, `c!stop`, `c!queue`, `c!np`, `c!lyrics`, `c!remove`, `c!clear`, `c!loop`, `c!autoplay enable|disable`, `c!shuffle`, `c!volume`, `c!playnext <id>`, `c!history [number]`, `c!sleep <minutes|off>` (maksimal 1440 menit), `c!seek <1:30|90>`, `c!previous`, `c!voteskip` (vote skip bila pemilik sesi AFK; `c!skip` dari bukan pemilik/requester juga jadi vote), `c!favorite`/`c!fav` (simpan lagu yang sedang diputar), `c!favorites [number]` (daftar/putar favorit), `c!unfavorite <number>` — kontrol musik. Butuh Lavalink dengan env `LAVALINK_HOST`/`LAVALINK_PORT`/`LAVALINK_PASSWORD`; live stream YouTube mungkin gagal diputar.
+- Slash command musik — `/play query:<title/link>`, `/skip`, `/queue`, `/stop`, `/pause`, `/resume`, `/autoplay mode:enable|disable`, `/playnext id:<queue id>`, `/history [number]`, `/sleep duration:<minutes|off>`, `/previous`, `/nowplaying`, `/volume level:<0-100>`, `/loop mode:off|track|queue`, `/shuffle`, `/lyrics [title]`, `/remove id:<queue id>`, `/clearqueue`, `/favorite`, `/favorites [number]`, `/unfavorite number:<n>`, `/voteskip`. Didaftarkan sebagai global application commands saat bot ready; prefix `c!` tetap jalan. Struktur modul musik ada di `src/music/README.md`.
 - `c!gen <prompt>` — buat gambar dari prompt (butuh `GEN_IMAGE_URL` dan `GEN_IMAGE_TOKEN`).
-- `c!top` — papan skor XP total per server; `c!top sk|trivia|tk|ta` untuk per game.
+- `c!top` — papan skor XP total per server; `c!top sk|trivia|tk|ta` untuk per game; `c!top music` (atau `/top category:music`) — leaderboard waktu dengar musik per server (embed; dihitung sejak fitur hidup, hanya saat lagu diputar dan user di voice bareng Chize, tanpa XP/coin). Data per server/teman/track ikut dicatat di Firestore untuk profil nanti.
 - `c!profile` / `c!profile @user` — profil pemain ringkas: level dan kemajuan XP, coin, peringkat server, dan total main.
 - `c!join` — masuk voice channel dan ngobrol suara sama Chize (suara buatan sendiri lewat Chatterbox Colab bila terkonfigurasi).
 - `c!leave` — keluar voice channel.

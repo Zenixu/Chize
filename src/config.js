@@ -74,7 +74,10 @@ const MUSIC_PAGE_SIZE = 10;
 const MUSIC_IDLE_TIMEOUT_MS = 180000;
 const MUSIC_EMPTY_CHANNEL_TIMEOUT_MS = 60000;
 const AUTOPLAY_TRACK_LIMIT = 10;
-const CHIZE_HIBERNATING = false;
+// c!ask dan c!join mati atas kata Zennn (2026-12-20) sampai dia bilang
+// nyalakan lagi. Dikunci di kode supaya pull/reset antar box tidak
+// menghidupkannya diam-diam; jangan sambungkan Hermes/Colab sebelum itu.
+const CHIZE_HIBERNATING = true;
 const CHIZE_HIBERNATION_TEXT = 'shhtt chize lagi hibernasi';
 const ASK_FALLBACK_TEXT = CHIZE_HIBERNATION_TEXT;
 const CHIZE_PERSONA_CORE = [

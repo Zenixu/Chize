@@ -272,10 +272,48 @@ function createQueuePersistence(options = {}) {
     }
   }
 
+  /**
+   * Pulihkan semua snapshot segar sekaligus (dipanggil setelah bot
+   * ready, mis. habis rotasi box): antrean langsung terlihat di /queue
+   * tanpa menunggu command musik pertama, dan log-nya jadi bukti
+   * restore bekerja. Snapshot basi dibersihkan.
+   * @param {Function} getStateFn pengambil state guild (dari state.js,
+   *   disuntik supaya tidak circular import)
+   * @returns {Promise<number>} jumlah guild yang antreannya dipulihkan
+   */
+  async function restoreAllQueues(getStateFn) {
+    const firestore = getDb();
+    if (!firestore) return 0;
+    try {
+      const snap = await firestore.collection(COLLECTION).limit(50).get();
+      let restoredGuilds = 0;
+      for (const doc of snap.docs) {
+        const snapshot = doc.data();
+        if (!isSnapshotFresh(snapshot, now())) {
+          doc.ref.delete().catch(() => null);
+          continue;
+        }
+        const state = getStateFn(doc.id);
+        if (state.restored || state.queue.current || state.queue.tracks.length) continue;
+        state.restored = true;
+        const restored = applySnapshot(state, snapshot);
+        if (restored) {
+          restoredGuilds += 1;
+          console.log(`Music queue restored for guild ${doc.id}: ${restored} track(s).`);
+        }
+      }
+      return restoredGuilds;
+    } catch (error) {
+      logError('restore-all', error);
+      return 0;
+    }
+  }
+
   return {
     schedulePersist,
     persistNow,
     restoreQueue,
+    restoreAllQueues,
     get enabled() { return Boolean(getDb()); },
   };
 }
@@ -292,5 +330,7 @@ module.exports = {
   applySnapshot,
   createQueuePersistence,
   schedulePersist: defaultPersistence.schedulePersist,
+  persistNow: defaultPersistence.persistNow,
   restoreQueue: defaultPersistence.restoreQueue,
+  restoreAllQueues: defaultPersistence.restoreAllQueues,
 };

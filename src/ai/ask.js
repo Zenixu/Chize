@@ -28,6 +28,7 @@ const {
 const { createLlmGate } = require('./gate');
 const { buildContext } = require('./context');
 const { applyStyle, styleLine } = require('./style');
+const { defaultMemoryStore } = require('./memoryStore');
 
 const MEMORY_PATH = path.join(__dirname, '..', '..', 'data', 'ai', 'user-memory.json');
 const LANGUAGE_CODES = {
@@ -454,6 +455,11 @@ function createAskController(deps = {}) {
   const systemPrompt = deps.systemPrompt ?? process.env.ASK_SYSTEM_PROMPT ?? ASK_DEFAULT_SYSTEM_PROMPT;
   const readFile = deps.readFile ?? fs.readFileSync;
   const writeFile = deps.writeFile ?? fs.writeFileSync;
+  // Ingatan utama di Firestore (antar box); file lokal jadi cache/fallback
+  // dan sumber migrasi. Test yang menyuntik readFile/writeFile tidak
+  // menyentuh Firestore kecuali memoryStore diberikan eksplisit.
+  const memoryStore = deps.memoryStore
+    ?? ((deps.readFile || deps.writeFile) ? null : defaultMemoryStore);
   const fetchFn = deps.fetch ?? fetch;
   const hibernating = deps.hibernating ?? false;
   const batches = new Map();
@@ -546,7 +552,14 @@ function createAskController(deps = {}) {
     clearIntervalFn(batch.typingTimer);
 
     try {
-      const memory = readMemory(readFile);
+      const localMemory = readMemory(readFile);
+      const batchUserIds = batch.entries.map((entry) => entry.userId);
+      const remoteMemory = memoryStore
+        ? await memoryStore.loadUsers(batchUserIds, localMemory).catch(() => null)
+        : null;
+      const memory = remoteMemory
+        ? { users: { ...localMemory.users, ...remoteMemory.users } }
+        : localMemory;
       let changed = false;
       for (const entry of batch.entries) {
         let userEntry = memory.users[entry.userId];
@@ -558,7 +571,10 @@ function createAskController(deps = {}) {
         }
         if (applyStyle(userEntry.style ?? (userEntry.style = {}), entry.question, now)) changed = true;
       }
-      if (changed) writeMemory(memory, writeFile);
+      if (changed) {
+        writeMemory(memory, writeFile);
+        if (memoryStore) await memoryStore.saveUsers(memory, batchUserIds).catch(() => null);
+      }
 
       const translations = [];
       const errors = [];
@@ -623,7 +639,13 @@ function createAskController(deps = {}) {
           answer = 'Hmm, aku ngulang ya. Cerita yang lain dong.';
         }
       }
-      if (answer && appendHistory(memory, chatEntries, answer, now)) writeMemory(memory, writeFile);
+      if (answer && appendHistory(memory, chatEntries, answer, now)) {
+        writeMemory(memory, writeFile);
+        if (memoryStore) {
+          await memoryStore.saveUsers(memory, chatEntries.map((entry) => entry.userId))
+            .catch(() => null);
+        }
+      }
 
       const parts = [];
       if (errors.length) parts.push(errors.join('\n'));

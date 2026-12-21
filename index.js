@@ -32,8 +32,11 @@ const {
 } = require('./src/games/truthOrDare');
 const { ACTION_NAMES, handleAction } = require('./src/actions');
 const { handleTopCommand, handleProfileCommand } = require('./src/leaderboard');
+const { createBotLease } = require('./src/botLease');
 const {
   initMusic,
+  restorePersistedQueues,
+  flushMusicState,
   handlePlay,
   handleMusicCommand,
   handleMusicInteraction,
@@ -68,10 +71,10 @@ client.on('messageCreate', async (message) => {
     if (askController && await askController.handleMessage(message)) return;
     if (voiceController && await voiceController.handleCommand(message)) return;
 
-    const musicMatch = message.content.trim().match(/^c!(playnext|play|pause|resume|skip|stop|queue|np|lyrics|remove|clear|loop|autoplay|shuffle|volume|history|sleep|seek|previous)(?:\s+([\s\S]*))?$/);
+    const musicMatch = message.content.trim().match(/^c!(playnext|play|pause|resume|voteskip|skip|stop|queue|np|lyrics|remove|clear|loop|autoplay|shuffle|volume|history|sleep|seek|previous|favorites|favorite|fav|unfavorite)(?:\s+([\s\S]*))?$/);
     if (musicMatch) {
       if (musicMatch[1] === 'play') await handlePlay(message, (musicMatch[2] ?? '').trim());
-      else await handleMusicCommand(message, musicMatch[1], (musicMatch[2] ?? '').trim());
+      else await handleMusicCommand(message, musicMatch[1] === 'fav' ? 'favorite' : musicMatch[1], (musicMatch[2] ?? '').trim());
       return;
     }
 
@@ -176,6 +179,20 @@ client.on('interactionCreate', async (interaction) => {
   if (interaction.isChatInputCommand?.()) {
     try {
       if (MUSIC_SLASH_COMMAND_NAMES.has(interaction.commandName)) await handleMusicSlashCommand(interaction);
+      else if (interaction.commandName === 'top') {
+        if (!interaction.guild) {
+          await interaction.reply({ content: 'Papan skor hanya bisa dibuka di server.', ephemeral: true });
+          return;
+        }
+        await interaction.deferReply();
+        const category = interaction.options?.getString?.('category') ?? '';
+        await handleTopCommand({
+          guild: interaction.guild,
+          author: interaction.user,
+          member: interaction.member,
+          reply: (payload) => interaction.editReply(payload),
+        }, category === 'total' ? '' : category);
+      }
       else if (interaction.commandName === 'help') await sendHelp(interaction, interaction.options?.getString?.('topic') ?? '');
       else if (interaction.commandName === 'menu') await sendMenu(interaction);
       else if (interaction.commandName === 'information') await sendInformation(interaction);
@@ -225,6 +242,9 @@ client.once('clientReady', () => {
   registerMusicSlashCommands(client).catch((error) => {
     console.error('Gagal mendaftarkan slash command musik:', error.message ?? error);
   });
+  restorePersistedQueues().catch((error) => {
+    console.error('Gagal memulihkan antrean musik:', error.message ?? error);
+  });
 });
 
 // Shoukaku harus dibuat sebelum login: connector-nya menunggu event ready.
@@ -232,4 +252,35 @@ initMusic(client);
 
 const token = process.env.DISCORD_BOT_TOKEN;
 if (!token) throw new Error('DISCORD_BOT_TOKEN kosong. Isi file .env.');
-client.login(token);
+
+// Penjaga anti-double: hanya satu box yang boleh login Discord. Box
+// standby yang menyala sendiri menunggu dorman sampai lease bebas.
+const botLease = createBotLease();
+let shuttingDown = false;
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Menerima ${signal}, flush state dan lepas lease...`);
+  const timeout = new Promise((resolve) => { setTimeout(resolve, 5000); });
+  await Promise.race([
+    (async () => {
+      await flushMusicState().catch(() => null);
+      await botLease.release().catch(() => null);
+    })(),
+    timeout,
+  ]);
+  client.destroy();
+  process.exit(0);
+}
+process.on('SIGTERM', () => { shutdown('SIGTERM'); });
+process.on('SIGINT', () => { shutdown('SIGINT'); });
+
+botLease.acquire()
+  .then((allowed) => {
+    if (!allowed || shuttingDown) return null;
+    return client.login(token);
+  })
+  .catch((error) => {
+    console.error('Gagal login Discord:', error.message ?? error);
+    process.exitCode = 1;
+  });

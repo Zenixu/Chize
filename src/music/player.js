@@ -12,6 +12,7 @@ const {
   addTracks, advance, nextTrack, clearQueue,
 } = require('./queue');
 const { buildNowPlayingEmbed, buildNowPlayingControls } = require('./embed');
+const { defaultListeningTracker } = require('./listening');
 
 const attachedPlayers = new Set();
 
@@ -176,6 +177,9 @@ async function fillAutoplayQueue(guildId) {
 async function playNext(guildId, { loop = false } = {}) {
   const state = getState(guildId);
   clearTimeout(state.idleTimer);
+  // Track berganti: vote skip lama tidak berlaku untuk track berikutnya.
+  state.skipVotes?.clear();
+  state.skipVoteTrackKey = null;
   if (loop && state.loopMode === 'track' && state.queue.current) {
     await playCurrent(guildId);
     await updateNowPlaying(guildId);
@@ -284,6 +288,10 @@ function attachPlayerEvents(guildId, player) {
  */
 async function stopMusic(guildId) {
   const state = getState(guildId);
+  state.skipVotes?.clear();
+  state.skipVoteTrackKey = null;
+  // Tulis akumulasi waktu dengar sebelum sesi berakhir.
+  await defaultListeningTracker.flushGuild(guildId).catch(() => null);
   clearTimeout(state.sleepTimer);
   state.sleepTimer = null;
   state.sleepUntil = null;

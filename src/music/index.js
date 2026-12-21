@@ -5,6 +5,9 @@ const {
   scheduleEmptyLeave, stopMusic, shouldHandleFailure, clearNowPlayingMessage,
 } = require('./player');
 const { shouldSkipTrack } = require('./authorization');
+const { restoreAllQueues } = require('./persistence');
+const { defaultListeningTracker, SAMPLE_MS } = require('./listening');
+const { flushAllPersist } = require('./state');
 const { handlePlay } = require('./handlers/play');
 const { handleMusicCommand } = require('./handlers/prefix');
 const { handleMusicInteraction } = require('./handlers/buttons');
@@ -52,6 +55,31 @@ function initMusic(discordClient) {
     console.error(`Lavalink ${name}:`, error?.message ?? error);
   });
 
+  // Statistik waktu dengar: sample berkala siapa yang di voice bersama
+  // Chize saat lagu benar-benar diputar (tidak pause, tidak deafened).
+  const listeningTimer = setInterval(() => {
+    for (const [guildId, player] of runtime.shoukaku.players) {
+      const state = getState(guildId);
+      const channelId = runtime.shoukaku.connections.get(guildId)?.channelId;
+      const guild = runtime.client.guilds.cache.get(guildId);
+      const listenerIds = [];
+      if (channelId && guild?.voiceStates?.cache) {
+        for (const voiceState of guild.voiceStates.cache.values()) {
+          if (voiceState.channelId !== channelId) continue;
+          if (voiceState.member?.user?.bot) continue;
+          if (voiceState.selfDeaf || voiceState.serverDeaf) continue;
+          listenerIds.push(voiceState.id ?? voiceState.member?.id);
+        }
+      }
+      defaultListeningTracker.sample(guildId, {
+        playing: Boolean(player && !player.paused && state.queue.current),
+        track: state.queue.current,
+        listenerIds: listenerIds.filter(Boolean),
+      }).catch(() => null);
+    }
+  }, SAMPLE_MS);
+  listeningTimer.unref?.();
+
   runtime.client.on('voiceStateUpdate', (oldState, newState) => {
     const guildId = newState.guild.id;
     const botChannelId = runtime.shoukaku.connections.get(guildId)?.channelId;
@@ -76,8 +104,30 @@ function handleMusicSlashCommand(interaction) {
   return routeMusicSlashCommand(interaction, { handlePlay, handleMusicCommand });
 }
 
+/**
+ * Pulihkan semua antrean persisten setelah bot ready (rotasi/restart).
+ * @returns {Promise<number>} jumlah guild yang antreannya dipulihkan
+ */
+function restorePersistedQueues() {
+  return restoreAllQueues(getState);
+}
+
+/**
+ * Flush semua state persisten sebelum shutdown: snapshot antrean dan
+ * akumulasi waktu dengar.
+ * @returns {Promise<void>} selesai setelah flush dicoba
+ */
+async function flushMusicState() {
+  await Promise.all([
+    flushAllPersist().catch(() => null),
+    defaultListeningTracker.flushAll().catch(() => null),
+  ]);
+}
+
 module.exports = {
   initMusic,
+  restorePersistedQueues,
+  flushMusicState,
   handlePlay,
   handleMusicCommand,
   handleMusicInteraction,

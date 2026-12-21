@@ -150,7 +150,7 @@ test('buildNowPlayingControls: Previous ganti Lirik, layout tiga baris rapi', ()
   assert.deepEqual(rows, [
     ['music_previous', 'music_pause', 'music_skip'],
     ['music_loop', 'music_shuffle', 'music_autoplay'],
-    ['music_voldown', 'music_volup', 'music_queue', 'music_stop'],
+    ['music_voldown', 'music_volup', 'music_queue', 'music_favorite', 'music_stop'],
   ]);
 });
 
@@ -331,4 +331,49 @@ test('persistence: restore membaca snapshot segar, basi dibersihkan', async () =
   };
   assert.equal(await stale.restoreQueue('111', target2), 0);
   assert.equal(deleted, true);
+});
+
+test('persistence: restoreAllQueues memulihkan semua snapshot segar saat ready', async () => {
+  const { createQueuePersistence, serializeQueue } = require('../src/music/persistence');
+  const { createFakeFirestore } = require('./fake-firestore');
+  const db = createFakeFirestore();
+  const makeState = (title) => ({
+    queue: {
+      current: { encoded: `enc-${title}`, info: { title } },
+      tracks: [{ encoded: `enc-${title}2`, info: { title: `${title}2` } }],
+      history: [],
+    },
+    sessionOwnerId: 'owner', volume: 100, loopMode: 'off', autoplay: false,
+    channelId: null, voiceChannelId: null,
+  });
+  db.docs.set('musicQueues/111', serializeQueue(makeState('A'), 5000));
+  db.docs.set('musicQueues/222', serializeQueue(makeState('B'), 0)); // basi
+  const persistence = createQueuePersistence({ db, now: () => 6000 });
+  const states = new Map();
+  const getState = (guildId) => {
+    if (!states.has(guildId)) {
+      states.set(guildId, {
+        queue: { current: null, tracks: [], history: [] },
+        sessionOwnerId: null, volume: 100, loopMode: 'off', autoplay: false,
+        channelId: null, voiceChannelId: null, restored: false,
+      });
+    }
+    return states.get(guildId);
+  };
+  assert.equal(await persistence.restoreAllQueues(getState), 1);
+  assert.deepEqual(
+    states.get('111').queue.tracks.map((t) => t.info.title),
+    ['A', 'A2'],
+  );
+  assert.equal(states.get('111').restored, true);
+  assert.equal(db.docs.has('musicQueues/222'), false);
+});
+
+test('slash musik: favorite/favorites/unfavorite/voteskip terdaftar', () => {
+  const { musicSlashCommands, MUSIC_SLASH_COMMAND_NAMES } = require('../src/music/handlers/slash');
+  const names = musicSlashCommands().map((command) => command.name);
+  for (const name of ['favorite', 'favorites', 'unfavorite', 'voteskip']) {
+    assert.ok(names.includes(name), name);
+    assert.ok(MUSIC_SLASH_COMMAND_NAMES.has(name), name);
+  }
 });

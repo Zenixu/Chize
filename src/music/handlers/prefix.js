@@ -4,7 +4,9 @@ const { getState, enqueue } = require('../state');
 const {
   replyTemporary, getTextChannel, lyricsPayload, validateVoice, queuePayload, touchQueueMessage,
 } = require('../shared');
-const { shouldSkipTrack, canControlTrack } = require('../authorization');
+const { canControlTrack } = require('../authorization');
+const { attemptSkip } = require('../skip');
+const { handleFavoritesCommand } = require('./favorites');
 const { parseSleepDuration, parseSeekPosition } = require('./slash');
 const {
   promoteTrack, removeTrack, clearUpcomingTracks, advance, shuffleQueue, recentHistory,
@@ -32,7 +34,7 @@ async function handleMusicCommand(message, command, args) {
   await enqueue(guildId, async () => {
     const state = getState(guildId);
     const player = runtime.shoukaku.players.get(guildId);
-    if (!player && !['queue', 'join', 'lyrics', 'autoplay', 'history', 'sleep'].includes(command)) {
+    if (!player && !['queue', 'join', 'lyrics', 'autoplay', 'history', 'sleep', 'favorites', 'unfavorite'].includes(command)) {
       await replyTemporary(message, texts.nothingPlaying);
       return;
     }
@@ -61,14 +63,25 @@ async function handleMusicCommand(message, command, args) {
         await player.setPaused(command === 'pause');
         await updateNowPlaying(guildId);
         break;
-      case 'skip': {
-        if (!shouldSkipTrack(state.queue.current, message.author.id, state.sessionOwnerId)) {
-          await replyTemporary(message, texts.onlyRequesterSkip);
-          return;
+      case 'skip':
+      case 'voteskip': {
+        const result = await attemptSkip(guildId, message.author.id);
+        if (result.action === 'vote') {
+          await message.reply(texts.voteSkipProgress(result.votes, result.needed));
+        } else if (result.action === 'already') {
+          await replyTemporary(message, texts.voteSkipAlready(result.votes, result.needed), 5000);
+        } else if (result.action === 'not-in-voice') {
+          await replyTemporary(message, texts.voteSkipNotInVoice, 5000);
+        } else if (result.voted) {
+          await message.reply(texts.voteSkipPassed(result.votes, result.needed));
         }
-        await playNext(guildId);
         break;
       }
+      case 'favorite':
+      case 'favorites':
+      case 'unfavorite':
+        await handleFavoritesCommand(message, command, args);
+        break;
       case 'stop':
         await stopMusic(guildId);
         await message.reply(texts.stopped);

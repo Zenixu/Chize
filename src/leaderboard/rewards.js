@@ -163,9 +163,10 @@ function tebakAngkaRewards({ playerIds, winnerId, guesses, completed }) {
  */
 function parseTopArg(raw) {
   const arg = String(raw ?? '').trim().toLowerCase();
-  if (!arg) return { ok: true, game: null };
-  if (GAME_KEYS.includes(arg)) return { ok: true, game: arg };
-  return { ok: false, game: null };
+  if (!arg || arg === 'total') return { ok: true, game: null, music: false };
+  if (arg === 'music') return { ok: true, game: null, music: true };
+  if (GAME_KEYS.includes(arg)) return { ok: true, game: arg, music: false };
+  return { ok: false, game: null, music: false };
 }
 
 /**

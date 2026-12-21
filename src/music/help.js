@@ -16,7 +16,8 @@ const MUSIC_HELP_PAGES = [
       { name: 'play', usage: '/play query:<title/link> · c!play <title/link>', description: 'Queue a track or playlist from a search term or url (YouTube/Spotify)' },
       { name: 'pause', usage: '/pause · c!pause', description: 'Pause the current track' },
       { name: 'resume', usage: '/resume · c!resume', description: 'Resume the current track' },
-      { name: 'skip', usage: '/skip · c!skip', description: 'Skip the current track (session owner or requester only)' },
+      { name: 'skip', usage: '/skip · c!skip', description: 'Skip the current track (owner/requester directly, others vote)' },
+      { name: 'voteskip', usage: '/voteskip · c!voteskip', description: 'Vote to skip when the session owner is AFK' },
       { name: 'previous', usage: '/previous · c!previous', description: 'Play the previous track again' },
       { name: 'stop', usage: '/stop · c!stop', description: 'Stop the music and leave the voice channel' },
       { name: 'seek', usage: 'c!seek <1:30|90>', description: 'Jump to a position in the track (prefix only)' },
@@ -32,6 +33,9 @@ const MUSIC_HELP_PAGES = [
       { name: 'clearqueue', usage: '/clearqueue · c!clear', description: 'Remove all tracks from the queue' },
       { name: 'shuffle', usage: '/shuffle · c!shuffle', description: 'Shuffle the queue' },
       { name: 'history', usage: '/history [number] · c!history [number]', description: 'Recently played tracks, replay one by number' },
+      { name: 'favorite', usage: '/favorite · c!favorite', description: 'Save the current track to your favorites' },
+      { name: 'favorites', usage: '/favorites [number] · c!favorites [number]', description: 'Your favorite tracks, play one by number' },
+      { name: 'unfavorite', usage: '/unfavorite number:<n> · c!unfavorite <n>', description: 'Remove a track from your favorites' },
     ],
   },
   {
@@ -50,6 +54,7 @@ const MUSIC_HELP_PAGES = [
     commands: [
       { name: 'nowplaying', usage: '/nowplaying · c!np', description: 'Show the currently playing track' },
       { name: 'lyrics', usage: '/lyrics [title] · c!lyrics [title]', description: 'Show lyrics for the current track or a given title' },
+      { name: 'top music', usage: '/top category:music · c!top music', description: 'Music leaderboard: listening time in this server' },
     ],
   },
 ];

@@ -1,5 +1,5 @@
 const { createQueue } = require('./queue');
-const { schedulePersist, restoreQueue } = require('./persistence');
+const { schedulePersist, persistNow, restoreQueue } = require('./persistence');
 
 const states = new Map();
 
@@ -25,6 +25,8 @@ function getState(guildId) {
       queueMessage: null,
       queueTimer: null,
       sessionOwnerId: null,
+      skipVotes: new Set(),
+      skipVoteTrackKey: null,
       voiceChannelId: null,
       restored: false,
       emptyTimer: null,
@@ -66,4 +68,15 @@ function enqueue(guildId, task) {
   return state.ops;
 }
 
-module.exports = { getState, enqueue };
+/**
+ * Tulis snapshot semua guild sekarang (dipanggil saat shutdown/rotasi
+ * supaya perubahan antrean terakhir tidak hilang kena debounce).
+ * @returns {Promise<void>} selesai setelah semua snapshot dicoba tulis
+ */
+async function flushAllPersist() {
+  await Promise.all([...states.entries()].map(
+    ([guildId, state]) => persistNow(guildId, state).catch(() => null),
+  ));
+}
+
+module.exports = { getState, enqueue, flushAllPersist };

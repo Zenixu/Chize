@@ -43,7 +43,9 @@ function sendMenu(message) {
         name: '🎵 Music',
         value: [
           `\`${PREFIX}play <title/link>\` — play a song from YouTube`,
-          `\`${PREFIX}queue\` — queue, \`${PREFIX}skip\` — skip, \`${PREFIX}stop\` — stop`,
+          `\`${PREFIX}queue\` — queue, \`${PREFIX}skip\` — skip/vote skip, \`${PREFIX}stop\` — stop`,
+          `\`${PREFIX}favorite\` — save current track, \`${PREFIX}favorites\` — your favorites`,
+          `\`${PREFIX}top music\` — music leaderboard (listening time)`,
           `\`${PREFIX}help music\` — all music commands`,
         ].join('\n'),
       },
@@ -317,6 +319,10 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `Playlist favorit per orang: \`/favorite\` atau \`${PREFIX}favorite\` (atau tombol ⭐ Favorite) menyimpan lagu yang sedang diputar, \`/favorites\` menampilkan dan memutar lagi kapan saja, \`/unfavorite <nomor>\` menghapus. Favorit tersimpan online, ikut pindah box.`,
+  `Vote skip: kalau pemilik sesi AFK, yang lain di voice bisa \`/voteskip\` atau \`${PREFIX}skip\` buat voting — cukup separuh manusia di voice. Pemilik sesi dan requester lagu tetap bisa skip langsung.`,
+  `Leaderboard musik: \`${PREFIX}top music\` atau \`/top category:music\` menampilkan peringkat waktu dengar di server ini (dihitung sejak fitur ini hidup, hanya saat lagu benar-benar diputar dan kamu di voice bareng Chize).`,
+  `Di belakang layar: ingatan Chize per orang sekarang tersimpan online jadi tidak beda tiap box, antrean musik dipulihkan otomatis begitu bot nyala lagi, dan penjaga anti-double memastikan bot cuma hidup di satu box — tidak ada lagi balasan dobel pas rotasi.`,
   `Antrean musik sekarang persisten: tersimpan otomatis dan dipulihkan setelah bot restart atau pindah box, jadi antrean tidak hilang lagi di tengah sesi.`,
   `\`${PREFIX}help music\` dan \`/help topic:music\` sekarang berhalaman seperti bot musik besar: kategori Playback, Queue, Modes, Info, tombol << < > >>, dan dropdown buat detail tiap command.`,
   `Tampilan \`/history\` sekarang embed seperti queue, lengkap dengan dropdown buat memutar ulang lagu dan hilang sendiri setelah 1 menit.`,
@@ -332,10 +338,6 @@ const UPDATE_NOTES = [
   `\`${PREFIX}top\` — papan skor XP dan coin per server; \`${PREFIX}top sk\`, \`${PREFIX}top trivia\`, \`${PREFIX}top tk\`, \`${PREFIX}top ta\` buat peringkat per game.`,
   `\`${PREFIX}profile\` — kartu profil simple: level, XP, coin, peringkat, total main.`,
   `\`${PREFIX}top\` — selesai main minigame sekarang langsung kelihatan hadiah XP & coin yang kamu dapat, lengkap dengan total dan penanda naik level. Lobby tiap game juga menampilkan ringkasan hadiahnya sebelum main.`,
-  `Menang game sekarang dapat XP dan coin. XP buat peringkat, coin nanti buat belanja di shop.`,
-  `\`${PREFIX}gen <prompt>\` — Chize bisa membuat gambar dari prompt.`,
-  `\`${PREFIX}join\` — ngobrol suara sama Chize di voice channel, suaranya lagi dibuat sendiri biar halus dan androgini, \`${PREFIX}leave\` buat keluar.`,
-  `\`${PREFIX}ask\` — Chize sekarang lebih nyambung dan santai kayak teman nongkrong.`,
 ];
 
 
@@ -398,7 +400,7 @@ function sendUpdateInfo(message) {
     .setColor(0x5865f2)
     .setTitle(`${PREFIX}update — Pembaruan Chize`)
     .setDescription(UPDATE_NOTES.map((note) => `• ${note}`).join('\n'))
-    .setFooter({ text: 'Diperbarui 20 Des 2026.' });
+    .setFooter({ text: 'Diperbarui 21 Des 2026.' });
 
   return message.reply({ embeds: [embed] });
 }

@@ -10,6 +10,7 @@ const { PREFIX } = require('../config');
 const { createFirestoreStore } = require('./firestoreStore');
 const { GAME_LABELS, parseTopArg, formatRewardAnnouncement } = require('./rewards');
 const { summarizeProfile } = require('./profile');
+const { defaultListeningStore, formatListenTime } = require('../music/listening');
 
 let store;
 let storeResolved = false;
@@ -58,8 +59,34 @@ async function handleTopCommand(message, rawArg, injectedStore = undefined) {
   const parsed = parseTopArg(rawArg);
   if (!parsed.ok) {
     await message.reply(
-      `formatnya \`${PREFIX}top\` atau \`${PREFIX}top sk|trivia|tk|ta\` ya`,
+      `formatnya \`${PREFIX}top\` atau \`${PREFIX}top music|sk|trivia|tk|ta\` ya`,
     ).catch(() => null);
+    return true;
+  }
+
+  if (parsed.music) {
+    const musicStore = injectedStore?.getMusicTop ? injectedStore : defaultListeningStore;
+    if (!musicStore.enabled && !injectedStore?.getMusicTop) {
+      await message.reply('papan skornya belum aktif, sabar ya, lagi disiapin').catch(() => null);
+      return true;
+    }
+    try {
+      const rows = await musicStore.getMusicTop({ guildId: message.guild.id });
+      const description = rows.length
+        ? rows.map((row, index) => `${index + 1}. <@${row.userId}> — **${formatListenTime(row.listenMs)}**`).join('\n')
+        : 'No listening time recorded yet. Play some music with Chize in voice and it will show up here.';
+      const embed = new EmbedBuilder()
+        .setColor(0x5865f2)
+        .setTitle('🎵 Music Leaderboard')
+        .setDescription(description)
+        .setFooter({
+          text: 'Listening time in this server • Counted only while a track is playing and you are in voice with Chize',
+        });
+      await message.reply({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);
+    } catch (error) {
+      console.error('Gagal membaca papan skor musik:', error.code ?? error.name ?? 'Error');
+      await message.reply('papan skornya lagi nggak bisa dibuka, coba lagi nanti ya').catch(() => null);
+    }
     return true;
   }
 
@@ -87,7 +114,7 @@ async function handleTopCommand(message, rawArg, injectedStore = undefined) {
       .setFooter({
         text: parsed.game
           ? `XP khusus ${GAME_LABELS[parsed.game]} di server ini • XP & coin dari main minigame, hadiahnya tampil di akhir game`
-          : `XP total semua game di server ini • ${PREFIX}top sk|trivia|tk|ta buat per game • XP & coin dari main minigame`,
+          : `XP total semua game di server ini • ${PREFIX}top music|sk|trivia|tk|ta buat per kategori • XP & coin dari main minigame`,
       });
     await message.reply({ embeds: [embed], allowedMentions: { parse: [] } }).catch(() => null);
   } catch (error) {

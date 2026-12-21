@@ -31,6 +31,7 @@ function sendMenu(message) {
       {
         name: '🎮 Minigame',
         value: [
+          `\`/games\` / \`${PREFIX}games\` — menu game canvas (Board, Kartu, Tebak-tebakan)`,
           `\`${PREFIX}sambungkata\` / \`${PREFIX}sk\` — sambung kata`,
           `\`${PREFIX}trivia\` — tebak kata`,
           `\`${PREFIX}tk\` — tebak karakter anime`,
@@ -115,6 +116,7 @@ function sendHelp(message, topic) {
     .addFields(
       { name: 'Action', value: ACTION_COMMAND_LIST },
       { name: 'Minigame', value: [
+        `\`/games\` / \`${PREFIX}games\` — menu game canvas (segera hadir)`,
         `\`${PREFIX}help sk\`, \`${PREFIX}help trivia\`, \`${PREFIX}help tk\``,
         `\`${PREFIX}help ta\`, \`${PREFIX}help ship\`, \`${PREFIX}help tod\``,
         `\`${PREFIX}help ask\` — ngobrol sama Chize`,
@@ -319,6 +321,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `Menu game canvas: \`/games\` dan \`${PREFIX}games\` menampilkan katalog Board, Kartu, Tebak-tebakan, dan Leaderboard (status Segera), plus \`/game play\`, \`/game lobby\`, dan \`/game top\` sebagai fondasi awal.`,
   `Playlist favorit per orang: \`/favorite\` atau \`${PREFIX}favorite\` (atau tombol ⭐ Favorite) menyimpan lagu yang sedang diputar, \`/favorites\` menampilkan dan memutar lagi kapan saja, \`/unfavorite <nomor>\` menghapus. Favorit tersimpan online, ikut pindah box.`,
   `Vote skip: kalau pemilik sesi AFK, yang lain di voice bisa \`/voteskip\` atau \`${PREFIX}skip\` buat voting — cukup separuh manusia di voice. Pemilik sesi dan requester lagu tetap bisa skip langsung.`,
   `Leaderboard musik: \`${PREFIX}top music\` atau \`/top category:music\` menampilkan peringkat waktu dengar di server ini (dihitung sejak fitur ini hidup, hanya saat lagu benar-benar diputar dan kamu di voice bareng Chize).`,

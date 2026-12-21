@@ -19,6 +19,7 @@ dan leaderboard.
 
 ### Games & sosial
 - Sambung kata, trivia, tebak karakter, tebak angka, ship, truth or dare.
+- Menu game canvas (`/games` / `c!games`, `/game play|lobby|top`) untuk Board, Kartu, dan Tebak-tebakan (segera hadir).
 - Leaderboard XP/coin (`c!top`, `c!profile`) tersimpan di Firebase/Firestore.
 - Action, KBBI (`c!kbbi`), dan menu bantuan per kategori (`c!menu`, `c!help`).
 

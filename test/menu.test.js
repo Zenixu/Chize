@@ -88,8 +88,24 @@ test('sendUpdateInfo menampilkan daftar pembaruan', async () => {
   await sendUpdateInfo(message);
   const embed = message.replies[0].embeds[0].toJSON();
 
+  assert.match(embed.description, /^• Menu game canvas: `\/games`/);
+  assert.ok(embed.description.length <= 4096);
   assert.match(embed.description, /c!play/);
   assert.match(embed.description, /c!top/);
+});
+
+test('sendMenu dan sendHelp mencantumkan /games', async () => {
+  const menuMessage = makeMessage();
+  await sendMenu(menuMessage);
+  const menuText = JSON.stringify(menuMessage.replies[0].embeds[0].toJSON());
+  assert.match(menuText, /\/games/);
+  assert.match(menuText, /c!games/);
+
+  const helpMessage = makeMessage();
+  await sendHelp(helpMessage, '');
+  const helpText = JSON.stringify(helpMessage.replies[0].embeds[0].toJSON());
+  assert.match(helpText, /\/games/);
+  assert.match(helpText, /c!games/);
 });
 
 test('topik help ta, ship, tod, dan ask tersedia', async () => {

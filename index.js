@@ -30,6 +30,14 @@ const {
   handleCommand: handleTodCommand,
   handleInteraction: handleTodInteraction,
 } = require('./src/games/truthOrDare');
+const {
+  GAMES_INTERACTION_PREFIX,
+  GAME_SLASH_COMMAND_NAMES,
+  sendGamesMenu,
+  registerGameSlashCommands,
+  handleGameSlashCommand,
+  handleGamesInteraction,
+} = require('./src/games/menu');
 const { ACTION_NAMES, handleAction } = require('./src/actions');
 const { handleTopCommand, handleProfileCommand } = require('./src/leaderboard');
 const { createBotLease } = require('./src/botLease');
@@ -134,6 +142,10 @@ client.on('messageCreate', async (message) => {
       await sendMenu(message);
       return;
     }
+    if (content === `${PREFIX}games`) {
+      await sendGamesMenu(message);
+      return;
+    }
     if (content === `${PREFIX}information`) {
       await sendInformation(message);
       return;
@@ -179,6 +191,7 @@ client.on('interactionCreate', async (interaction) => {
   if (interaction.isChatInputCommand?.()) {
     try {
       if (MUSIC_SLASH_COMMAND_NAMES.has(interaction.commandName)) await handleMusicSlashCommand(interaction);
+      else if (GAME_SLASH_COMMAND_NAMES.has(interaction.commandName)) await handleGameSlashCommand(interaction);
       else if (interaction.commandName === 'top') {
         if (!interaction.guild) {
           await interaction.reply({ content: 'Papan skor hanya bisa dibuka di server.', ephemeral: true });
@@ -212,10 +225,13 @@ client.on('interactionCreate', async (interaction) => {
   const isTodControl = interaction.isButton?.() && interaction.customId?.startsWith('tod_');
   const isMusicControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
     && interaction.customId?.startsWith('music_');
-  if (!isGameButton && !isTriviaControl && !isCharacterControl && !isNumberControl && !isTodControl && !isMusicControl) return;
+  const isGamesMenuControl = (interaction.isButton?.() || interaction.isStringSelectMenu?.())
+    && interaction.customId?.startsWith(GAMES_INTERACTION_PREFIX);
+  if (!isGameButton && !isTriviaControl && !isCharacterControl && !isNumberControl && !isTodControl && !isMusicControl && !isGamesMenuControl) return;
 
   try {
     if (isMusicControl) await handleMusicInteraction(interaction);
+    else if (isGamesMenuControl) await handleGamesInteraction(interaction);
     else if (isTriviaControl) await handleTriviaInteraction(interaction);
     else if (isCharacterControl) await handleCharacterInteraction(interaction);
     else if (isNumberControl) await handleNumberInteraction(interaction);
@@ -234,14 +250,25 @@ client.on('interactionCreate', async (interaction) => {
   }
 });
 
+async function registerAllSlashCommands(discordClient) {
+  try {
+    await registerMusicSlashCommands(discordClient);
+  } catch (error) {
+    console.error('Gagal mendaftarkan slash command musik:', error.message ?? error);
+  }
+  try {
+    await registerGameSlashCommands(discordClient);
+  } catch (error) {
+    console.error('Gagal mendaftarkan slash command games:', error.message ?? error);
+  }
+}
+
 client.once('clientReady', () => {
   console.log(`Chize aktif: ${client.user.tag}`);
   askController = createAskController({ botId: client.user.id, hibernating: CHIZE_HIBERNATING });
   genController = createGenController();
   voiceController = createVoiceController({ hibernating: CHIZE_HIBERNATING });
-  registerMusicSlashCommands(client).catch((error) => {
-    console.error('Gagal mendaftarkan slash command musik:', error.message ?? error);
-  });
+  registerAllSlashCommands(client);
   restorePersistedQueues().catch((error) => {
     console.error('Gagal memulihkan antrean musik:', error.message ?? error);
   });

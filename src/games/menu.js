@@ -393,16 +393,20 @@ async function handleLobbyButton(interaction) {
       });
       if (!res.ok) throw new Error(`room server ${res.status}`);
       const { roomId } = await res.json();
-      const lines = lobby.players.map((pl) => {
+      const buttons = lobby.players.map((pl) => {
         const url = new URL('/', GAME_WEB_BASE_URL);
         url.searchParams.set('room', roomId);
         url.searchParams.set('player', pl.id);
-        return `<@${pl.id}> ${url.toString()}`;
+        return new ButtonBuilder()
+          .setLabel(`Main sebagai ${pl.name}`.slice(0, 80))
+          .setStyle(ButtonStyle.Link)
+          .setURL(url.toString());
       });
+      const mentions = lobby.players.map((pl) => `<@${pl.id}>`).join(' ');
       await interaction.update({
-        content: `**${lobby.game.name}** dimulai! Buka link masing-masing dari perangkatmu:\n${lines.join('\n')}`,
+        content: `**${lobby.game.name}** dimulai! ${mentions}\nTekan tombol namamu untuk masuk dari perangkatmu sendiri.`,
         embeds: [],
-        components: [],
+        components: [new ActionRowBuilder().addComponents(...buttons)],
       });
     } catch (error) {
       console.error('Gagal membuat ruangan game:', error);

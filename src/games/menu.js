@@ -299,24 +299,98 @@ function replyEphemeral(interaction, content) {
   return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 }
 
-function gameWebUrl(game, interaction) {
-  const name = interaction?.user?.username || 'Pemain';
+const gameLobbies = new Map();
+
+function lobbyPlayer(user) {
+  return {
+    id: user.id,
+    name: user.globalName || user.username || 'Pemain',
+    avatar: typeof user.displayAvatarURL === 'function'
+      ? user.displayAvatarURL({ extension: 'png', size: 128 })
+      : '',
+  };
+}
+
+function gameWebUrl(game, players) {
   const url = new URL(game.webPath || '/', GAME_WEB_BASE_URL);
-  url.searchParams.set('players', name);
+  url.searchParams.set('players', players.map((pl) => pl.name).join(','));
+  url.searchParams.set('avatars', players.map((pl) => encodeURIComponent(pl.avatar || '')).join(','));
   return url.toString();
 }
 
-function replyGameWebLink(interaction, game) {
-  const url = gameWebUrl(game, interaction);
-  const button = new ButtonBuilder()
-    .setLabel(`Main ${game.name}`)
-    .setStyle(ButtonStyle.Link)
-    .setURL(url);
-  return interaction.reply({
-    content: `🎲 **${game.name}** siap dimainkan di web! Buka link ini, tambah pemain di lobi, lalu mulai. Map dan posisi ular/tangganya acak tiap game.`,
-    components: [new ActionRowBuilder().addComponents(button)],
-    flags: MessageFlags.Ephemeral,
-  });
+function lobbyPayload(lobby) {
+  const names = lobby.players.map((pl, i) => `${i + 1}. ${pl.name}`).join('\n');
+  const embed = new EmbedBuilder()
+    .setColor(0x5865f2)
+    .setTitle(`Lobby ${lobby.game.name}`)
+    .setDescription(`Pemain (${lobby.players.length}/4):\n${names}\n\nKlik Gabung untuk ikut. Host klik Mulai bila sudah siap (minimal 2 pemain, atau tambah Chize di web).`);
+  const row = new ActionRowBuilder().addComponents(
+    new ButtonBuilder().setCustomId(`games_join:${lobby.id}`).setLabel('Gabung').setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId(`games_leave:${lobby.id}`).setLabel('Keluar').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId(`games_start:${lobby.id}`).setLabel('Mulai').setStyle(ButtonStyle.Success),
+  );
+  return { embeds: [embed], components: [row] };
+}
+
+async function replyGameWebLink(interaction, game) {
+  const lobby = {
+    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+    game,
+    hostId: interaction.user?.id || 'host',
+    players: [lobbyPlayer(interaction.user || { id: 'host', username: 'Pemain' })],
+  };
+  gameLobbies.set(lobby.id, lobby);
+  setTimeout(() => gameLobbies.delete(lobby.id), 30 * 60 * 1000).unref?.();
+  return interaction.reply(lobbyPayload(lobby));
+}
+
+async function handleLobbyButton(interaction) {
+  const [action, lobbyId] = String(interaction.customId).split(':');
+  const lobby = gameLobbies.get(lobbyId);
+  if (!lobby) {
+    await replyEphemeral(interaction, 'Lobby sudah berakhir. Buat lagi lewat /games.');
+    return true;
+  }
+  if (action === 'games_join') {
+    if (lobby.players.some((pl) => pl.id === interaction.user.id)) {
+      await replyEphemeral(interaction, 'Kamu sudah di lobby.');
+      return true;
+    }
+    if (lobby.players.length >= 4) {
+      await replyEphemeral(interaction, 'Lobby penuh (4 pemain).');
+      return true;
+    }
+    lobby.players.push(lobbyPlayer(interaction.user));
+    await interaction.update(lobbyPayload(lobby));
+    return true;
+  }
+  if (action === 'games_leave') {
+    lobby.players = lobby.players.filter((pl) => pl.id !== interaction.user.id);
+    if (!lobby.players.length) {
+      gameLobbies.delete(lobby.id);
+      await interaction.update({ content: 'Lobby dibubarkan.', embeds: [], components: [] });
+      return true;
+    }
+    if (lobby.hostId === interaction.user.id) lobby.hostId = lobby.players[0].id;
+    await interaction.update(lobbyPayload(lobby));
+    return true;
+  }
+  if (action === 'games_start') {
+    if (interaction.user.id !== lobby.hostId) {
+      await replyEphemeral(interaction, 'Hanya host yang bisa memulai.');
+      return true;
+    }
+    const url = gameWebUrl(lobby.game, lobby.players);
+    const button = new ButtonBuilder().setLabel(`Main ${lobby.game.name}`).setStyle(ButtonStyle.Link).setURL(url);
+    gameLobbies.delete(lobby.id);
+    await interaction.update({
+      content: `**${lobby.game.name}** dimulai! Pemain: ${lobby.players.map((pl) => pl.name).join(', ')}. Buka linknya untuk main.`,
+      embeds: [],
+      components: [new ActionRowBuilder().addComponents(button)],
+    });
+    return true;
+  }
+  return false;
 }
 
 /**
@@ -384,6 +458,9 @@ async function handleGameSlashCommand(interaction, registry = defaultGameHandler
  * @returns {Promise<boolean>} true bila interaksi ditangani modul ini
  */
 async function handleGamesInteraction(interaction, registry = defaultGameHandlers) {
+  if (interaction.isButton?.() && String(interaction.customId).startsWith('games_')) {
+    return handleLobbyButton(interaction);
+  }
   if (!interaction.isStringSelectMenu?.() || interaction.customId !== GAMES_SELECT_CUSTOM_ID) {
     return false;
   }

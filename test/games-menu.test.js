@@ -111,12 +111,12 @@ test('handleGamesInteraction: memilih game belum tersedia membalas ephemeral seg
     const handled = await handleGamesInteraction(interaction);
     assert.equal(handled, true);
     assert.equal(interaction.replies.length, 1);
-    assert.equal(interaction.replies[0].flags, MessageFlags.Ephemeral);
-    assert.match(interaction.replies[0].content, new RegExp(game.name));
     if (game.id === 'ular-tangga') {
-      assert.match(interaction.replies[0].content, /siap dimainkan/i);
+      assert.ok(interaction.replies[0].embeds?.length);
       assert.ok(interaction.replies[0].components?.length);
     } else {
+      assert.equal(interaction.replies[0].flags, MessageFlags.Ephemeral);
+      assert.match(interaction.replies[0].content, new RegExp(game.name));
       assert.match(interaction.replies[0].content, /segera hadir/i);
     }
   }

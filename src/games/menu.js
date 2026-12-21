@@ -380,14 +380,40 @@ async function handleLobbyButton(interaction) {
       await replyEphemeral(interaction, 'Hanya host yang bisa memulai.');
       return true;
     }
-    const url = gameWebUrl(lobby.game, lobby.players);
-    const button = new ButtonBuilder().setLabel(`Main ${lobby.game.name}`).setStyle(ButtonStyle.Link).setURL(url);
     gameLobbies.delete(lobby.id);
-    await interaction.update({
-      content: `**${lobby.game.name}** dimulai! Pemain: ${lobby.players.map((pl) => pl.name).join(', ')}. Buka linknya untuk main.`,
-      embeds: [],
-      components: [new ActionRowBuilder().addComponents(button)],
-    });
+    const roomServer = process.env.GAME_ROOM_SERVER_URL || 'https://chize-games-room.maybe4zen.workers.dev';
+    try {
+      const res = await fetch(`${roomServer}/api/rooms`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(process.env.GAME_ROOM_SECRET ? { Authorization: `Bearer ${process.env.GAME_ROOM_SECRET}` } : {}),
+        },
+        body: JSON.stringify({ players: lobby.players, withChize: lobby.players.length < 2 }),
+      });
+      if (!res.ok) throw new Error(`room server ${res.status}`);
+      const { roomId } = await res.json();
+      const lines = lobby.players.map((pl) => {
+        const url = new URL('/', GAME_WEB_BASE_URL);
+        url.searchParams.set('room', roomId);
+        url.searchParams.set('player', pl.id);
+        return `<@${pl.id}> ${url.toString()}`;
+      });
+      await interaction.update({
+        content: `**${lobby.game.name}** dimulai! Buka link masing-masing dari perangkatmu:\n${lines.join('\n')}`,
+        embeds: [],
+        components: [],
+      });
+    } catch (error) {
+      console.error('Gagal membuat ruangan game:', error);
+      const url = gameWebUrl(lobby.game, lobby.players);
+      const button = new ButtonBuilder().setLabel(`Main ${lobby.game.name}`).setStyle(ButtonStyle.Link).setURL(url);
+      await interaction.update({
+        content: `Server ruangan belum bisa dihubungi, main lokal dulu ya. Pemain: ${lobby.players.map((pl) => pl.name).join(', ')}.`,
+        embeds: [],
+        components: [new ActionRowBuilder().addComponents(button)],
+      });
+    }
     return true;
   }
   return false;

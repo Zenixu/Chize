@@ -58,7 +58,8 @@ test('buildGamesMenuPayload: memuat kategori Board, Kartu, Tebak-tebakan, Leader
   );
 
   const [board, kartu, tebak, leaderboard] = embed.fields;
-  for (const name of ['Ular Tangga', 'Ludo', 'Dam']) {
+  assert.match(board.value, /\*\*Ular Tangga\*\* — `Tersedia`/);
+  for (const name of ['Ludo', 'Dam']) {
     assert.match(board.value, new RegExp(`\\*\\*${name}\\*\\* — \`Segera\``));
   }
   for (const name of ['Remi', 'Cangkulan', 'Domino']) {
@@ -75,7 +76,7 @@ test('buildGamesMenuPayload: memuat kategori Board, Kartu, Tebak-tebakan, Leader
   assert.equal(select.placeholder, 'Pilih game...');
   assert.equal(select.options.length, GAME_CATALOG.length);
   for (const option of select.options) {
-    assert.match(option.description, /Status: Segera/);
+    assert.match(option.description, option.value === 'ular-tangga' ? /Status: Tersedia/ : /Status: Segera/);
   }
 });
 
@@ -112,7 +113,12 @@ test('handleGamesInteraction: memilih game belum tersedia membalas ephemeral seg
     assert.equal(interaction.replies.length, 1);
     assert.equal(interaction.replies[0].flags, MessageFlags.Ephemeral);
     assert.match(interaction.replies[0].content, new RegExp(game.name));
-    assert.match(interaction.replies[0].content, /segera hadir/i);
+    if (game.id === 'ular-tangga') {
+      assert.match(interaction.replies[0].content, /siap dimainkan/i);
+      assert.ok(interaction.replies[0].components?.length);
+    } else {
+      assert.match(interaction.replies[0].content, /segera hadir/i);
+    }
   }
 });
 

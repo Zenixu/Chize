@@ -4,12 +4,15 @@ const {
   MessageFlags,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
+  ButtonBuilder,
+  ButtonStyle,
 } = require('discord.js');
 const { PREFIX } = require('../config');
 
 const DISCORD_MAX_GLOBAL_COMMANDS = 100;
 const GAMES_INTERACTION_PREFIX = 'games_';
 const GAMES_SELECT_CUSTOM_ID = 'games_select';
+const GAME_WEB_BASE_URL = process.env.GAME_WEB_BASE_URL || 'https://chize-games.pages.dev';
 
 const GAME_STATUS = {
   SOON: 'soon',
@@ -32,8 +35,9 @@ const GAME_CATALOG = [
     id: 'ular-tangga',
     name: 'Ular Tangga',
     category: 'board',
-    status: GAME_STATUS.SOON,
-    description: 'Lempar dadu dan capai petak akhir lebih dulu.',
+    status: GAME_STATUS.READY,
+    webPath: '/',
+    description: 'Ular Tangga neon 5 map, posisi ular/tangga acak tiap game.',
   },
   {
     id: 'ludo',
@@ -295,6 +299,26 @@ function replyEphemeral(interaction, content) {
   return interaction.reply({ content, flags: MessageFlags.Ephemeral });
 }
 
+function gameWebUrl(game, interaction) {
+  const name = interaction?.user?.username || 'Pemain';
+  const url = new URL(game.webPath || '/', GAME_WEB_BASE_URL);
+  url.searchParams.set('players', name);
+  return url.toString();
+}
+
+function replyGameWebLink(interaction, game) {
+  const url = gameWebUrl(game, interaction);
+  const button = new ButtonBuilder()
+    .setLabel(`Main ${game.name}`)
+    .setStyle(ButtonStyle.Link)
+    .setURL(url);
+  return interaction.reply({
+    content: `🎲 **${game.name}** siap dimainkan di web! Buka link ini, tambah pemain di lobi, lalu mulai. Map dan posisi ular/tangganya acak tiap game.`,
+    components: [new ActionRowBuilder().addComponents(button)],
+    flags: MessageFlags.Ephemeral,
+  });
+}
+
 /**
  * Tangani slash command /games dan /game (play, lobby, top).
  * @param {import('discord.js').ChatInputCommandInteraction} interaction interaksi slash
@@ -314,6 +338,7 @@ async function handleGameSlashCommand(interaction, registry = defaultGameHandler
 
   if (subcommand === 'play') {
     if (entryHandlers?.play) return entryHandlers.play(interaction, game);
+    if (game?.webPath) return replyGameWebLink(interaction, game);
     const label = game ? `**${game.name}**` : `Game \`${rawName || '-'}\``;
     return replyEphemeral(
       interaction,
@@ -372,6 +397,10 @@ async function handleGamesInteraction(interaction, registry = defaultGameHandler
 
   const registered = registry?.get?.(game.id);
   const handler = registered?.select ?? registered?.play;
+  if (!handler && game.webPath) {
+    await replyGameWebLink(interaction, game);
+    return true;
+  }
   if (getEffectiveGameStatus(game, registry) === GAME_STATUS.READY && handler) {
     await handler(interaction, game);
     return true;
@@ -406,4 +435,6 @@ module.exports = {
   registerGameSlashCommands,
   handleGameSlashCommand,
   handleGamesInteraction,
+  gameWebUrl,
+  GAME_WEB_BASE_URL,
 };

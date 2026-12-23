@@ -453,15 +453,21 @@ function safeTyping(channel) {
 }
 
 /**
- * Kirim balasan sebagai pesan channel biasa, tanpa quote-reply.
+ * Kirim balasan sebagai quote-reply ke pesan pemicu, supaya jelas Chize
+ * menjawab siapa saat channel ramai. Tanpa ping ke pengirim.
  * @param {object} message pesan pemicu
  * @param {string} content isi balasan
  * @returns {Promise<void>} selesai setelah balasan dikirim
  */
 async function sendToChannel(message, content) {
+  const payload = { content, allowedMentions: { parse: [], repliedUser: false } };
+  if (typeof message.reply === 'function') {
+    const sent = await message.reply(payload).catch(() => null);
+    if (sent) return;
+  }
   const channel = message.channel;
   if (typeof channel?.send !== 'function') return;
-  await channel.send({ content, allowedMentions: { parse: [] } }).catch(() => null);
+  await channel.send(payload).catch(() => null);
 }
 
 /**

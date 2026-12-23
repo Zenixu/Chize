@@ -41,6 +41,7 @@ function makeMessage(options = {}) {
     author: { id: options.id ?? 'u1', bot: options.bot ?? false },
     content: options.content ?? 'c!ask halo',
     channel,
+    reply: async (payload) => { replies.push({ ...payload, quoteReply: true }); return payload; },
     referencedMessage: options.referenced ?? null,
     reference: options.reference ?? null,
     fetchReference: options.fetchReference,
@@ -618,4 +619,6 @@ test('jawaban teks yang sama dengan giliran terakhir diganti', async () => {
   await controller.handleMessage(message);
   await wait(30);
   assert.match(message.replies[0].content, /ngulang ya/);
+  assert.equal(message.replies[0].quoteReply, true);
+  assert.equal(message.replies[0].allowedMentions.repliedUser, false);
 });

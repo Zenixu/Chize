@@ -313,7 +313,7 @@ function sendAskHelp(message) {
         `\`${PREFIX}ask <pertanyaan>\` — tanya langsung`,
         'Tag Chize di pesan, atau reply pesan Chize untuk lanjut ngobrol.',
         'Beberapa orang bisa mengetik berdekatan; Chize jawab sekaligus.',
-        'Cooldown 10 detik per orang. Jawaban sengaja singkat.',
+        'Cooldown 10 detik per orang, maks 50 kali ngobrol per hari. Jawaban sengaja singkat.',
       ].join('\n'),
     });
   return message.reply({ embeds: [embed] });
@@ -321,6 +321,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `\`${PREFIX}ask\` hidup lagi! Chize sekarang ngobrol lewat otak Python di Hugging Face (Gemini Flash-Lite), tetap ingat konteks per orang, cooldown 10 detik dan maks 50 kali per hari per orang biar hemat. \`${PREFIX}join\` suara masih mati dulu ya.`,
   `Menu game canvas: \`/games\` dan \`${PREFIX}games\` menampilkan katalog Board, Kartu, Tebak-tebakan, dan Leaderboard (status Segera), plus \`/game play\`, \`/game lobby\`, dan \`/game top\` sebagai fondasi awal.`,
   `Playlist favorit per orang: \`/favorite\` atau \`${PREFIX}favorite\` (atau tombol ⭐ Favorite) menyimpan lagu yang sedang diputar, \`/favorites\` menampilkan dan memutar lagi kapan saja, \`/unfavorite <nomor>\` menghapus. Favorit tersimpan online, ikut pindah box.`,
   `Vote skip: kalau pemilik sesi AFK, yang lain di voice bisa \`/voteskip\` atau \`${PREFIX}skip\` buat voting — cukup separuh manusia di voice. Pemilik sesi dan requester lagu tetap bisa skip langsung.`,
@@ -336,7 +337,6 @@ const UPDATE_NOTES = [
   `Musik sekarang punya slash command: \`/play\`, \`/skip\`, \`/queue\`, \`/stop\`, \`/pause\`, \`/resume\`, \`/autoplay\` (enable/disable), \`/playnext\`, \`/history\`, \`/sleep\` (maks 24 jam), \`/previous\`, \`/nowplaying\`, \`/volume\`, \`/loop\`, \`/shuffle\`, \`/lyrics\`, \`/remove\`, \`/clearqueue\`. Prefix \`${PREFIX}\` tetap bisa dipakai.`,
   `Autoplay sekarang langsung mengisi antrean pas dinyalakan, dan skip lagu juga memicu autoplay — tidak perlu menunggu lagu habis dulu.`,
   `Pilih lagu dari hasil pencarian \`${PREFIX}play\` sudah diperbaiki — dropdown dan tombol musik tidak bikin Chize crash lagi.`,
-  `\`${PREFIX}ask\` dan \`${PREFIX}join\` sedang mati dulu ya, lagi tidak disambungkan. Musik dan game tetap jalan.`,
   `\`${PREFIX}play <judul/link>\` — musik balik lagi! Chize bisa memutar lagu YouTube di voice channel, lengkap dengan antrean, loop, autoplay, dan lirik. Live stream mungkin gagal diputar. Ketik \`${PREFIX}help music\` buat daftarnya.`,
   `\`${PREFIX}top\` — papan skor XP dan coin per server; \`${PREFIX}top sk\`, \`${PREFIX}top trivia\`, \`${PREFIX}top tk\`, \`${PREFIX}top ta\` buat peringkat per game.`,
   `\`${PREFIX}profile\` — kartu profil simple: level, XP, coin, peringkat, total main.`,

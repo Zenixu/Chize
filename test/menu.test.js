@@ -88,7 +88,7 @@ test('sendUpdateInfo menampilkan daftar pembaruan', async () => {
   await sendUpdateInfo(message);
   const embed = message.replies[0].embeds[0].toJSON();
 
-  assert.match(embed.description, /^• Menu game canvas: `\/games`/);
+  assert.match(embed.description, /^• `c!ask` hidup lagi!/);
   assert.ok(embed.description.length <= 4096);
   assert.match(embed.description, /c!play/);
   assert.match(embed.description, /c!top/);

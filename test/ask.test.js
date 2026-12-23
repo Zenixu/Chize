@@ -165,6 +165,34 @@ test('postChat provider hermes memakai API Hermes tanpa key wajib', async () => 
   assert.equal(calls[0].body.model, 'hermes-agent');
 });
 
+test('postChat provider brain mengirim riwayat dan Bearer secret ke Space', async () => {
+  const calls = [];
+  const answer = await postChat(null, 'persona chize', [{ userId: 'u1', question: 'lanjut' }], {
+    provider: 'brain',
+    apiKey: 'rahasia-test',
+    brainUrl: 'https://brain.example',
+    messages: [
+      { role: 'system', content: 'persona chize' },
+      { role: 'user', content: 'halo' },
+      { role: 'assistant', content: 'hai' },
+      { role: 'user', content: 'lanjut' },
+    ],
+    fetch: async (url, init) => {
+      calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+      return { ok: true, json: async () => ({ reply: 'Siap, lanjut.' }) };
+    },
+  });
+  assert.equal(answer, 'Siap, lanjut.');
+  assert.equal(calls[0].url, 'https://brain.example/chat');
+  assert.equal(calls[0].headers.Authorization, 'Bearer rahasia-test');
+  assert.equal(calls[0].body.user_id, 'u1');
+  assert.equal(calls[0].body.system, 'persona chize');
+  assert.deepEqual(calls[0].body.history, [
+    { role: 'user', text: 'halo' },
+    { role: 'model', text: 'hai' },
+  ]);
+});
+
 test('parseLlmUrl hanya menerima HTTPS polos', () => {
   assert.equal(parseLlmUrl('https://abc.trycloudflare.com/'), 'https://abc.trycloudflare.com');
   assert.equal(parseLlmUrl('http://abc.trycloudflare.com'), null);
@@ -394,7 +422,7 @@ test('controller mengirim pesan cadangan bila DNS gagal', async () => {
   const message = makeMessage({ id: 'u1' });
   await controller.handleMessage(message);
   await wait(30);
-  assert.match(message.replies[0].content, /shhtt chize lagi hibernasi/);
+  assert.match(message.replies[0].content, /otakku lagi nggak nyambung/);
   assert.equal(fetchMock.calls.length, 0);
 });
 
@@ -413,7 +441,7 @@ test('controller mode hibernasi langsung memberi info tanpa memanggil LLM', asyn
   });
   const message = makeMessage({ id: 'u1', content: 'c!ask halo' });
   assert.equal(await controller.handleMessage(message), true);
-  assert.match(message.replies[0].content, /shhtt chize lagi hibernasi/);
+  assert.match(message.replies[0].content, /c!join sedang mati dulu ya/);
   assert.equal(fetchMock.calls.length, 0);
   assert.deepEqual(resolver.calls, []);
 });
@@ -483,7 +511,7 @@ test('controller tidak retry untuk timeout', async () => {
   await wait(30);
   assert.equal(attempt, 1);
   assert.deepEqual(resolver.calls, [false]);
-  assert.match(message.replies[0].content, /shhtt chize lagi hibernasi/);
+  assert.match(message.replies[0].content, /otakku lagi nggak nyambung/);
 });
 
 test('controller kirim tautan terjemahan tanpa memanggil LLM', async () => {

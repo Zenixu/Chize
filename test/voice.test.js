@@ -244,7 +244,7 @@ test('join mode hibernasi memberi info tanpa masuk voice', async () => {
   const controller = createVoiceController({ voice: makeVoice(), hibernating: true });
   const message = makeMessage('c!join');
   assert.equal(await controller.handleCommand(message), true);
-  assert.match(message.sends[0].content, /shhtt chize lagi hibernasi/);
+  assert.match(message.sends[0].content, /c!join sedang mati dulu ya/);
   assert.equal(controller.sessions.size, 0);
 });
 
@@ -303,7 +303,7 @@ test('gate penuh memicu fallback suara tanpa memanggil LLM', async () => {
   });
   await controller.processUtterance(session, makeSpeechPcm());
   assert.equal(fetchCalls, 0);
-  assert.match(spoken.join(' '), /lagi hibernasi/);
+  assert.match(spoken.join(' '), /c!join sedang mati dulu ya/);
 });
 
 test('audio sunyi dan transkrip satu kata tidak dikirim ke LLM', async () => {

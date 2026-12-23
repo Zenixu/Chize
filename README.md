@@ -24,8 +24,10 @@ dan leaderboard.
 - Action, KBBI (`c!kbbi`), dan menu bantuan per kategori (`c!menu`, `c!help`).
 
 ### AI
-- `c!ask` — obrolan AI dengan ingatan per user.
-- `c!join` — ngobrol suara di voice channel.
+- `c!ask` — obrolan AI dengan ingatan per user, lewat otak Python
+  (FastAPI + Gemini Flash-Lite) di Hugging Face Space; cooldown 10 detik
+  dan maks 50 kali/hari per user. Butuh `BRAIN_SECRET` di `.env` box.
+- `c!join` — ngobrol suara di voice channel (sedang mati dulu).
 - `c!gen` — generate gambar dari prompt.
 
 ## Struktur

@@ -1,7 +1,7 @@
 require('dotenv').config();
 
 const { Client, GatewayIntentBits, MessageFlags } = require('discord.js');
-const { PREFIX, CHIZE_HIBERNATING } = require('./src/config');
+const { PREFIX, ASK_HIBERNATING, VOICE_HIBERNATING } = require('./src/config');
 const { sendMenu, sendHelp, sendSkHelp, sendActionHelp, sendTriviaHelp, sendCharacterHelp, sendInformation, sendUpdateInfo } = require('./src/menu');
 const { sendKbbiDefinition } = require('./src/kbbi');
 const { createLobby, handleButton, checkWord, forceEndGame } = require('./src/games/sambungKata');
@@ -265,9 +265,9 @@ async function registerAllSlashCommands(discordClient) {
 
 client.once('clientReady', () => {
   console.log(`Chize aktif: ${client.user.tag}`);
-  askController = createAskController({ botId: client.user.id, hibernating: CHIZE_HIBERNATING });
+  askController = createAskController({ botId: client.user.id, hibernating: ASK_HIBERNATING });
   genController = createGenController();
-  voiceController = createVoiceController({ hibernating: CHIZE_HIBERNATING });
+  voiceController = createVoiceController({ hibernating: VOICE_HIBERNATING });
   registerAllSlashCommands(client);
   restorePersistedQueues().catch((error) => {
     console.error('Gagal memulihkan antrean musik:', error.message ?? error);

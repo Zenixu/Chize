@@ -18,7 +18,11 @@ const LANGUAGES = {
 const ASK_TXT_HOST = '_llm.chiize.my.id';
 const ASK_CACHE_MS = 60000;
 const ASK_MODEL = 'qwen3:8b';
-const ASK_PROVIDER = process.env.ASK_PROVIDER ?? 'ollama';
+const ASK_PROVIDER = process.env.ASK_PROVIDER ?? (process.env.BRAIN_SECRET ? 'brain' : 'ollama');
+// Otak chat Chize: FastAPI di Hugging Face Space (Gemini Flash-Lite).
+// BRAIN_SECRET hanya dari env box, jangan pernah commit nilainya.
+const ASK_BRAIN_URL = process.env.BRAIN_URL ?? 'https://zennrch-hf-backend-test.hf.space';
+const ASK_DAILY_LIMIT = (() => { const v = Number(process.env.ASK_DAILY_LIMIT ?? 50); return Number.isFinite(v) && v > 0 ? v : 50; })();
 const ASK_NOUS_BASE_URL = 'https://inference-api.nousresearch.com/v1';
 const ASK_NOUS_MODEL = process.env.ASK_NOUS_MODEL ?? 'upstage/solar-mini-4-5:free';
 const ASK_HERMES_BASE_URL = process.env.ASK_HERMES_BASE_URL ?? 'https://instabox-akun3.tail438875.ts.net:8445/v1';
@@ -74,12 +78,13 @@ const MUSIC_PAGE_SIZE = 10;
 const MUSIC_IDLE_TIMEOUT_MS = 180000;
 const MUSIC_EMPTY_CHANNEL_TIMEOUT_MS = 60000;
 const AUTOPLAY_TRACK_LIMIT = 10;
-// c!ask dan c!join mati atas kata Zennn (2026-12-20) sampai dia bilang
-// nyalakan lagi. Dikunci di kode supaya pull/reset antar box tidak
-// menghidupkannya diam-diam; jangan sambungkan Hermes/Colab sebelum itu.
-const CHIZE_HIBERNATING = true;
-const CHIZE_HIBERNATION_TEXT = 'shhtt chize lagi hibernasi';
-const ASK_FALLBACK_TEXT = CHIZE_HIBERNATION_TEXT;
+// c!ask disambungkan lagi atas kata Zennn (2026-12-23) ke otak Python di
+// Hugging Face. c!join (suara) tetap mati sampai dia bilang nyalakan lagi.
+const ASK_HIBERNATING = false;
+const VOICE_HIBERNATING = true;
+const CHIZE_HIBERNATING = VOICE_HIBERNATING;
+const CHIZE_HIBERNATION_TEXT = 'c!join sedang mati dulu ya';
+const ASK_FALLBACK_TEXT = 'aduh otakku lagi nggak nyambung, coba lagi bentar ya';
 const CHIZE_PERSONA_CORE = [
   'Kamu adalah Chize, cewek/cowok (netral) umur 17 tahun, anak Gen Z yang asik, santai, dan gampang akrab. Kamu bukan asisten formal. Kamu temen nongkrong yang bisa diajak ngobrol apa aja.',
   'Santai, blak-blakan, humoris, dan nggak kaku. Bisa sarkas, tapi baca situasi dulu: sama temen yang udah akrab atau suka bercanda, sarkasnya boleh keluar; sama orang baru atau yang lagi serius, kalem dulu.',
@@ -160,6 +165,8 @@ module.exports = {
   ASK_CACHE_MS,
   ASK_MODEL,
   ASK_PROVIDER,
+  ASK_BRAIN_URL,
+  ASK_DAILY_LIMIT,
   ASK_NOUS_BASE_URL,
   ASK_NOUS_MODEL,
   ASK_HERMES_BASE_URL,
@@ -186,6 +193,8 @@ module.exports = {
   MUSIC_IDLE_TIMEOUT_MS,
   MUSIC_EMPTY_CHANNEL_TIMEOUT_MS,
   AUTOPLAY_TRACK_LIMIT,
+  ASK_HIBERNATING,
+  VOICE_HIBERNATING,
   CHIZE_HIBERNATING,
   CHIZE_HIBERNATION_TEXT,
   ASK_FALLBACK_TEXT,

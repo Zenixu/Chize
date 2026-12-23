@@ -7,6 +7,8 @@ const {
   ASK_CACHE_MS,
   ASK_MODEL,
   ASK_PROVIDER,
+  ASK_BRAIN_URL,
+  ASK_DAILY_LIMIT,
   ASK_NOUS_BASE_URL,
   ASK_NOUS_MODEL,
   ASK_HERMES_BASE_URL,
@@ -328,7 +330,31 @@ async function postChat(url, system, entries, deps) {
   ];
   const provider = deps.provider ?? ASK_PROVIDER;
   let response;
-  if (provider === 'nous' || provider === 'hermes') {
+  if (provider === 'brain') {
+    const secret = deps.apiKey ?? process.env.BRAIN_SECRET;
+    if (!secret) throw new Error('BRAIN_SECRET tidak tersedia');
+    const history = (deps.messages ?? [])
+      .filter((turn) => turn.role === 'user' || turn.role === 'assistant')
+      .slice(0, -1)
+      .map((turn) => ({
+        role: turn.role === 'assistant' ? 'model' : 'user',
+        text: String(turn.content ?? '').slice(0, 1000),
+      }));
+    response = await deps.fetch(`${deps.brainUrl ?? ASK_BRAIN_URL}/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${secret}`,
+      },
+      body: JSON.stringify({
+        user_id: String(entries[0]?.userId ?? 'discord'),
+        message: questions.slice(0, 1000),
+        history,
+        system: system.slice(0, 6000),
+      }),
+      signal: AbortSignal.timeout(deps.timeoutMs ?? 45000),
+    });
+  } else if (provider === 'nous' || provider === 'hermes') {
     const isNous = provider === 'nous';
     const apiKey = deps.apiKey ?? process.env[isNous ? 'NOUS_API_KEY' : 'ASK_HERMES_API_KEY'];
     if (isNous && !apiKey) throw new Error('NOUS_API_KEY tidak tersedia');
@@ -366,7 +392,9 @@ async function postChat(url, system, entries, deps) {
     throw error;
   }
   const data = await response.json();
-  const content = provider === 'ollama' ? data?.message?.content : data?.choices?.[0]?.message?.content;
+  const content = provider === 'brain'
+    ? data?.reply
+    : provider === 'ollama' ? data?.message?.content : data?.choices?.[0]?.message?.content;
   if (typeof content !== 'string' || !content.trim()) throw new Error('Jawaban LLM kosong');
   const answer = trimIncompleteSentence(content.trim());
   if (PROMPT_LEAK_PATTERN.test(answer)) return 'Aku tidak bisa membagikan aturan internalku.';
@@ -464,6 +492,8 @@ function createAskController(deps = {}) {
   const hibernating = deps.hibernating ?? false;
   const batches = new Map();
   const cooldowns = new Map();
+  const dailyCounts = new Map();
+  const dailyLimit = deps.dailyLimit ?? ASK_DAILY_LIMIT;
   const activeUsers = new Set();
   const llmGate = deps.llmGate ?? createLlmGate();
 
@@ -500,6 +530,12 @@ function createAskController(deps = {}) {
       await sendToChannel(message, 'Masih ada pertanyaan yang diproses. Tunggu sebentar ya.');
       return true;
     }
+    const today = new Date(now()).toISOString().slice(0, 10);
+    const daily = dailyCounts.get(userId);
+    if (daily?.day === today && daily.count >= dailyLimit) {
+      await sendToChannel(message, `Jatah ngobrolmu hari ini sudah habis (${dailyLimit} kali). Besok lagi ya.`);
+      return true;
+    }
     if (!llmGate.tryAcquire()) {
       await sendToChannel(message, 'Chize lagi penuh tamu, sabar sebentar ya.');
       return true;
@@ -525,6 +561,10 @@ function createAskController(deps = {}) {
       context: extracted.context,
     });
     cooldowns.set(userId, now());
+    dailyCounts.set(userId, {
+      day: today,
+      count: (daily?.day === today ? daily.count : 0) + 1,
+    });
     activeUsers.add(userId);
 
     const totalChars = batch.entries.reduce((sum, entry) => sum + entry.question.length, 0);
@@ -610,7 +650,7 @@ function createAskController(deps = {}) {
             { role: 'user', content: entry.context ? `${entry.question}\nKonteks pesan Chize: ${JSON.stringify(entry.context)}` : entry.question },
           ];
         }
-        if (provider === 'nous' || provider === 'hermes') {
+        if (provider === 'brain' || provider === 'nous' || provider === 'hermes') {
           try {
             answer = await postChat(null, system, chatEntries, chatDeps);
           } catch (error) {

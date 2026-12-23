@@ -321,7 +321,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
-  `\`${PREFIX}ask\` hidup lagi! Chize sekarang ngobrol lewat otak Python di Hugging Face (Gemini Flash-Lite), tetap ingat konteks per orang dan membalas sebagai quote-reply biar jelas menjawab siapa, cooldown 10 detik dan maks 50 kali per hari per orang biar hemat. \`${PREFIX}join\` suara masih mati dulu ya.`,
+  `\`${PREFIX}ask\` hidup lagi! Chize sekarang ngobrol lewat otak Python di Hugging Face (Gemini Flash-Lite), tetap ingat konteks per orang, lebih sarkas dan enak diajak debat, membalas sebagai quote-reply biar jelas menjawab siapa, cooldown 10 detik dan maks 50 kali per hari per orang biar hemat. \`${PREFIX}join\` suara masih mati dulu ya.`,
   `Menu game canvas: \`/games\` dan \`${PREFIX}games\` menampilkan katalog Board, Kartu, Tebak-tebakan, dan Leaderboard (status Segera), plus \`/game play\`, \`/game lobby\`, dan \`/game top\` sebagai fondasi awal.`,
   `Playlist favorit per orang: \`/favorite\` atau \`${PREFIX}favorite\` (atau tombol ⭐ Favorite) menyimpan lagu yang sedang diputar, \`/favorites\` menampilkan dan memutar lagi kapan saja, \`/unfavorite <nomor>\` menghapus. Favorit tersimpan online, ikut pindah box.`,
   `Vote skip: kalau pemilik sesi AFK, yang lain di voice bisa \`/voteskip\` atau \`${PREFIX}skip\` buat voting — cukup separuh manusia di voice. Pemilik sesi dan requester lagu tetap bisa skip langsung.`,

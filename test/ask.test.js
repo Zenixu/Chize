@@ -239,15 +239,15 @@ test('applyMemory menyimpan nama dan membatasi delapan fakta', () => {
   assert.equal(memory.users.u1.facts.length, 8);
 });
 
-test('appendHistory menyimpan enam giliran terakhir per user', () => {
+test('appendHistory menyimpan sepuluh giliran terakhir per user', () => {
   const memory = { users: {} };
   const entries = [{ userId: 'u1', question: 'lagi sedih' }];
-  for (let index = 0; index < 8; index += 1) {
+  for (let index = 0; index < 12; index += 1) {
     appendHistory(memory, entries, `jawaban ${index}`, () => 1000);
   }
-  assert.equal(memory.users.u1.history.length, 12);
+  assert.equal(memory.users.u1.history.length, 20);
   assert.equal(memory.users.u1.history.at(-2).text, 'lagi sedih');
-  assert.equal(memory.users.u1.history.at(-1).text, 'jawaban 7');
+  assert.equal(memory.users.u1.history.at(-1).text, 'jawaban 11');
   assert.equal(memory.users.u1.history.at(-1).role, 'chize');
 });
 

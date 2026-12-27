@@ -68,7 +68,6 @@ function sendMenu(message) {
         value: [
           `\`${PREFIX}kbbi <kata>\` — arti kata`,
           `\`${PREFIX}ask <pertanyaan>\` — ngobrol sama Chize`,
-          `\`${PREFIX}gen <prompt>\` — buat gambar dari prompt`,
           `\`${PREFIX}top\` — papan skor XP dan coin`,
           `\`${PREFIX}profile\` — profil simple: level, XP, coin, peringkat`,
           `\`${PREFIX}information\` — tentang Chize dan pembuat`,
@@ -321,6 +320,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
+  `\`${PREFIX}gen\` dimatikan dan dihapus dari menu. Mesin gambarnya di Colab terlalu sering ditolak GPU, jadi fitur ini berhenti dulu sampai ada rumah yang lebih stabil.`,
   `\`${PREFIX}ask\` hidup lagi! Chize sekarang ngobrol lewat otak Python di Hugging Face (Gemini Flash-Lite), tetap ingat konteks per orang, lebih sarkas dan enak diajak debat, membalas sebagai quote-reply biar jelas menjawab siapa, cooldown 10 detik dan maks 50 kali per hari per orang biar hemat. \`${PREFIX}join\` suara masih mati dulu ya.`,
   `Menu game canvas: \`/games\` dan \`${PREFIX}games\` menampilkan katalog Board, Kartu, Tebak-tebakan, dan Leaderboard (status Segera), plus \`/game play\`, \`/game lobby\`, dan \`/game top\` sebagai fondasi awal.`,
   `Playlist favorit per orang: \`/favorite\` atau \`${PREFIX}favorite\` (atau tombol ⭐ Favorite) menyimpan lagu yang sedang diputar, \`/favorites\` menampilkan dan memutar lagi kapan saja, \`/unfavorite <nomor>\` menghapus. Favorit tersimpan online, ikut pindah box.`,
@@ -403,7 +403,7 @@ function sendUpdateInfo(message) {
     .setColor(0x5865f2)
     .setTitle(`${PREFIX}update — Pembaruan Chize`)
     .setDescription(UPDATE_NOTES.map((note) => `• ${note}`).join('\n'))
-    .setFooter({ text: 'Diperbarui 21 Des 2026.' });
+    .setFooter({ text: 'Diperbarui 27 Des 2026.' });
 
   return message.reply({ embeds: [embed] });
 }

@@ -28,7 +28,6 @@ dan leaderboard.
   (FastAPI + Gemini Flash-Lite) di Hugging Face Space; cooldown 10 detik
   dan maks 50 kali/hari per user. Butuh `BRAIN_SECRET` di `.env` box.
 - `c!join` — ngobrol suara di voice channel (sedang mati dulu).
-- `c!gen` — generate gambar dari prompt.
 
 ## Struktur
 
@@ -39,7 +38,7 @@ dan leaderboard.
   `src/music/README.md` untuk peta file.
 - `src/games/` — logika mini games.
 - `src/leaderboard/` — XP, coin, profil, dan leaderboard musik (Firestore).
-- `src/ai/` — obrolan, konteks, dan generate gambar.
+- `src/ai/` — obrolan dan konteks.
 - `src/voice/` — pipeline suara.
 - `test/` — unit test per modul, tanpa jaringan.
 

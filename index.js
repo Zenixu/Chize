@@ -24,7 +24,6 @@ const {
 } = require('./src/games/tebakAngka');
 const { handleShip } = require('./src/games/ship');
 const { createAskController } = require('./src/ai/ask');
-const { createGenController } = require('./src/ai/gen');
 const { createVoiceController } = require('./src/voice');
 const {
   handleCommand: handleTodCommand,
@@ -68,14 +67,12 @@ if (process.env.ENABLE_GUILD_MEMBERS === '1') intents.push(GatewayIntentBits.Gui
 const client = new Client({ intents });
 
 let askController = null;
-let genController = null;
 let voiceController = null;
 
 client.on('messageCreate', async (message) => {
   try {
     if (message.author.bot || !message.guild) return;
 
-    if (genController && await genController.handleMessage(message)) return;
     if (askController && await askController.handleMessage(message)) return;
     if (voiceController && await voiceController.handleCommand(message)) return;
 
@@ -266,7 +263,6 @@ async function registerAllSlashCommands(discordClient) {
 client.once('clientReady', () => {
   console.log(`Chize aktif: ${client.user.tag}`);
   askController = createAskController({ botId: client.user.id, hibernating: ASK_HIBERNATING });
-  genController = createGenController();
   voiceController = createVoiceController({ hibernating: VOICE_HIBERNATING });
   registerAllSlashCommands(client);
   restorePersistedQueues().catch((error) => {

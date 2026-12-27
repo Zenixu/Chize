@@ -38,11 +38,6 @@ const ASK_COOLDOWN_MS = (() => { const v = Number(process.env.ASK_COOLDOWN_MS ??
 const ASK_QUEUE_LIMIT = 1;
 const ASK_GLOBAL_QUEUE_LIMIT = 3;
 const ASK_TYPING_INTERVAL_MS = 8000;
-const GEN_MAX_PROMPT_CHARS = 1000;
-const GEN_COOLDOWN_MS = 30000;
-const GEN_TIMEOUT_MS = 180000;
-const GEN_BUSY_TEXT = 'sabar, lagi gambar yang lain dulu';
-const GEN_OFFLINE_TEXT = 'shhtt mesin gambarnya lagi hibernasi, coba lagi nanti';
 // Bobot papan skor (issue #2). XP permanen jadi dasar c!top; coin terpisah
 // untuk shop. Rincian alasan tiap angka ada di src/leaderboard/rewards.js.
 const LEADERBOARD = {
@@ -137,7 +132,7 @@ const ELEVENLABS_MODEL_ID = 'eleven_flash_v2_5';
 const ELEVENLABS_TIMEOUT_MS = 8000;
 const ELEVENLABS_MAX_CHARS = 600;
 const ELEVENLABS_CACHE_MAX = 50;
-// TTS buatan sendiri: Chatterbox bahasa Indonesia di Colab GPU (pola c!gen).
+// TTS buatan sendiri: Chatterbox bahasa Indonesia di Colab GPU.
 // Aktif hanya bila CHIZE_TTS_URL + CHIZE_TTS_TOKEN terisi di env box;
 // Colab mati/lambat -> fallback ElevenLabs (opsional) -> Edge -> Piper.
 const CHIZE_TTS_TIMEOUT_MS = 20000;
@@ -183,11 +178,6 @@ module.exports = {
   ASK_QUEUE_LIMIT,
   ASK_GLOBAL_QUEUE_LIMIT,
   ASK_TYPING_INTERVAL_MS,
-  GEN_MAX_PROMPT_CHARS,
-  GEN_COOLDOWN_MS,
-  GEN_TIMEOUT_MS,
-  GEN_BUSY_TEXT,
-  GEN_OFFLINE_TEXT,
   LEADERBOARD,
   MUSIC_QUEUE_LIMIT,
   MUSIC_PAGE_SIZE,

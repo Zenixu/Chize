@@ -74,9 +74,10 @@ const MUSIC_IDLE_TIMEOUT_MS = 180000;
 const MUSIC_EMPTY_CHANNEL_TIMEOUT_MS = 60000;
 const AUTOPLAY_TRACK_LIMIT = 10;
 // c!ask disambungkan lagi atas kata Zennn (2026-12-23) ke otak Python di
-// Hugging Face. c!join (suara) tetap mati sampai dia bilang nyalakan lagi.
+// Hugging Face. c!join (suara) dinyalakan lagi atas kata Zennn 2026-12-31;
+// VOICE_HIBERNATING=true di env box untuk mematikannya lagi tanpa ubah kode.
 const ASK_HIBERNATING = false;
-const VOICE_HIBERNATING = true;
+const VOICE_HIBERNATING = process.env.VOICE_HIBERNATING === 'true';
 const CHIZE_HIBERNATING = VOICE_HIBERNATING;
 const CHIZE_HIBERNATION_TEXT = 'c!join sedang mati dulu ya';
 const ASK_FALLBACK_TEXT = 'aduh otakku lagi nggak nyambung, coba lagi bentar ya';
@@ -118,7 +119,7 @@ const VOICE_INPUT_RATE = 16000;
 const VOICE_DISCORD_RATE = 48000;
 const VOICE_STT_TIMEOUT_MS = 15000;
 const VOICE_TTS_TIMEOUT_MS = 15000;
-const VOICE_FALLBACK_TEXT = CHIZE_HIBERNATION_TEXT;
+const VOICE_FALLBACK_TEXT = 'aduh, aku lagi nggak nyambung. coba ngomong lagi bentar ya.';
 const VOICE_TTS_PROVIDER = 'edge';
 const VOICE_TTS_VOICE = 'id-ID-GadisNeural';
 const VOICE_TTS_RATE = 1.03;

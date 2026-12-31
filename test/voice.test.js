@@ -248,6 +248,38 @@ test('join mode hibernasi memberi info tanpa masuk voice', async () => {
   assert.equal(controller.sessions.size, 0);
 });
 
+test('proses ucapan provider brain langsung ke otak HF tanpa resolver', async () => {
+  const voice = makeVoice();
+  const urls = [];
+  process.env.BRAIN_SECRET = 'test-secret';
+  try {
+    const controller = createVoiceController({
+      voice,
+      provider: 'brain',
+      resolver: async () => { throw new Error('resolver tidak boleh dipanggil'); },
+      transcribe: async () => 'halo chize',
+      synthesize: async () => ({ stream: Readable.from([Buffer.alloc(32)]), inputType: 'raw' }),
+      contextBuilder: async () => ({ lines: [] }),
+      fetch: async (url, init) => {
+        urls.push(url);
+        const body = JSON.parse(init.body);
+        assert.equal(body.message, 'halo chize');
+        return { ok: true, json: async () => ({ reply: 'Halo juga, santai aja.' }) };
+      },
+    });
+    const session = createVoiceSession({
+      guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
+      textChannel: makeMessage().channel, player: voice.player,
+    });
+    await controller.processUtterance(session, makeSpeechPcm());
+    assert.equal(urls.length, 1);
+    assert.match(urls[0], /\/chat$/);
+    assert.ok(voice.player.played.length >= 1);
+  } finally {
+    delete process.env.BRAIN_SECRET;
+  }
+});
+
 test('proses ucapan memakai postChat dengan batas token voice', async () => {
   const voice = makeVoice();
   const calls = [];
@@ -303,7 +335,7 @@ test('gate penuh memicu fallback suara tanpa memanggil LLM', async () => {
   });
   await controller.processUtterance(session, makeSpeechPcm());
   assert.equal(fetchCalls, 0);
-  assert.match(spoken.join(' '), /c!join sedang mati dulu ya/);
+  assert.match(spoken.join(' '), /lagi nggak nyambung/);
 });
 
 test('audio sunyi dan transkrip satu kata tidak dikirim ke LLM', async () => {

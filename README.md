@@ -27,7 +27,11 @@ dan leaderboard.
 - `c!ask` — obrolan AI dengan ingatan per user, lewat otak Python
   (FastAPI + Gemini Flash-Lite) di Hugging Face Space; cooldown 10 detik
   dan maks 50 kali/hari per user. Butuh `BRAIN_SECRET` di `.env` box.
-- `c!join` — ngobrol suara di voice channel (sedang mati dulu).
+- `c!join` / `c!leave` — ngobrol suara di voice channel: STT whisper lokal,
+  jawaban dari otak HF yang sama seperti `c!ask`, dibacakan TTS (Edge
+  `id-ID-GadisNeural` sebagai provider aktif; Chatterbox Colab dan ElevenLabs
+  opsional bila env-nya diisi). `VOICE_HIBERNATING=true` di env mematikan
+  lagi tanpa ubah kode.
 
 ## Struktur
 

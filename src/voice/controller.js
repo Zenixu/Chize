@@ -230,7 +230,7 @@ function createVoiceController(deps = {}) {
 
       stageStart = now();
       const provider = deps.provider ?? ASK_PROVIDER;
-      const directProvider = provider === 'nous' || provider === 'hermes';
+      const directProvider = provider === 'brain' || provider === 'nous' || provider === 'hermes';
       let url = directProvider ? null : await resolver();
       if (!directProvider && !url) throw new Error('URL LLM tidak tersedia');
       acquired = gate.tryAcquire();

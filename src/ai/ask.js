@@ -352,7 +352,7 @@ async function postChat(url, system, entries, deps) {
         history,
         system: system.slice(0, 6000),
       }),
-      signal: AbortSignal.timeout(deps.timeoutMs ?? 45000),
+      signal: deps.signal ? AbortSignal.any([AbortSignal.timeout(deps.timeoutMs ?? 45000), deps.signal]) : AbortSignal.timeout(deps.timeoutMs ?? 45000),
     });
   } else if (provider === 'nous' || provider === 'hermes') {
     const isNous = provider === 'nous';
@@ -370,7 +370,7 @@ async function postChat(url, system, entries, deps) {
         max_tokens: deps.maxTokens ?? ASK_MAX_TOKENS,
         temperature: 0.6,
       }),
-      signal: AbortSignal.timeout(deps.timeoutMs ?? 25000),
+      signal: deps.signal ? AbortSignal.any([AbortSignal.timeout(deps.timeoutMs ?? 25000), deps.signal]) : AbortSignal.timeout(deps.timeoutMs ?? 25000),
     });
   } else {
     response = await deps.fetch(`${url}/api/chat`, {
@@ -383,7 +383,7 @@ async function postChat(url, system, entries, deps) {
         think: false,
         options: { num_predict: deps.maxTokens ?? ASK_MAX_TOKENS, repeat_penalty: 1.1 },
       }),
-      signal: AbortSignal.timeout(deps.timeoutMs ?? 25000),
+      signal: deps.signal ? AbortSignal.any([AbortSignal.timeout(deps.timeoutMs ?? 25000), deps.signal]) : AbortSignal.timeout(deps.timeoutMs ?? 25000),
     });
   }
   if (!response.ok) {

@@ -31,7 +31,10 @@ dan leaderboard.
   jawaban dari otak HF yang sama seperti `c!ask`, dibacakan TTS (Edge
   `id-ID-GadisNeural` sebagai provider aktif; Chatterbox Colab dan ElevenLabs
   opsional bila env-nya diisi). `VOICE_HIBERNATING=true` di env mematikan
-  lagi tanpa ubah kode.
+  lagi tanpa ubah kode. Latensi dijaga rendah: VAD 450 ms, `audio_ctx`
+  whisper diskalakan ke durasi ucapan, TTS kalimat berikutnya di-prefetch
+  selagi kalimat ini diputar, barge-in membatalkan LLM yang sedang jalan,
+  dan sapaan saat join memanaskan koneksi TTS.
 
 ## Struktur
 

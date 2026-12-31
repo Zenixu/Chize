@@ -219,7 +219,7 @@ test('sesi voice membatasi konteks RAM dan dibersihkan saat close', () => {
 
 test('handleCommand join dan leave mengelola sesi', async () => {
   const voice = makeVoice();
-  const controller = createVoiceController({ voice });
+  const controller = createVoiceController({ voice, synthesize: async () => ({ stream: Readable.from([Buffer.alloc(16)]), inputType: 'raw' }) });
   const joinMessage = makeMessage('c!join');
   assert.equal(await controller.handleCommand(joinMessage), true);
   assert.equal(controller.sessions.has('g1'), true);
@@ -426,11 +426,14 @@ test('STT server persisten mengirim WAV dan menerima teks', async () => {
   assert.equal(result, 'halo Chize');
   assert.equal(calls[0].url, 'http://127.0.0.1:8080/inference');
   assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].init.body.get('language'), 'id');
+  const audioCtx = Number(calls[0].init.body.get('audio_ctx'));
+  assert.ok(audioCtx >= 256 && audioCtx < 1500, `audio_ctx ${audioCtx} harus diskalakan ke durasi`);
 });
 
 test('barge-in menghentikan playback dan menaikkan token', async () => {
   const voice = makeVoice();
-  const controller = createVoiceController({ voice });
+  const controller = createVoiceController({ voice, synthesize: async () => ({ stream: Readable.from([Buffer.alloc(16)]), inputType: 'raw' }) });
   await controller.handleCommand(makeMessage('c!join'));
   const session = controller.sessions.get('g1');
   session.setPlaying(true);
@@ -683,4 +686,35 @@ test('synthesizeAudio pakai TTS Chize Colab dulu, fallback Edge saat Colab mati'
   assert.equal(result.inputType, 'arbitrary');
   assert.equal(warnings.length, 1);
   assert.doesNotMatch(warnings[0], /token-rahasia/);
+});
+
+
+test('barge-in membatalkan LLM in-flight tanpa fallback teks', async () => {
+  const voice = makeVoice();
+  const spoken = [];
+  const records = [];
+  const controller = createVoiceController({
+    voice,
+    metrics: (entry) => records.push(entry),
+    resolver: async () => 'https://llm.example',
+    transcribe: async () => 'halo Chize apa kabar',
+    synthesize: async (text) => {
+      spoken.push(text);
+      return { stream: Readable.from([Buffer.alloc(16)]), inputType: 'raw' };
+    },
+    contextBuilder: async () => ({ lines: [] }),
+    fetch: (_url, init) => new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+    }),
+  });
+  const session = createVoiceSession({
+    guildId: 'g1', channelId: 'v1', textChannelId: 'c1', speakerId: 'u1',
+    player: voice.player,
+  });
+  const turn = controller.processUtterance(session, makeSpeechPcm());
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  session.abortController?.abort();
+  await turn;
+  assert.equal(spoken.length, 0);
+  assert.ok(records.some((entry) => entry.stage === 'barge-in-cancel'));
 });

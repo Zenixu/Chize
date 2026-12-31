@@ -150,11 +150,21 @@ function createVoiceController(deps = {}) {
   async function playAnswer(session, answer, hooks = {}) {
     const token = session.playbackToken;
     let announced = false;
-    for (const sentence of splitSentences(answer).slice(0, 4)) {
+    const sentences = splitSentences(answer).slice(0, 4);
+    // Prefetch: sintesis kalimat berikutnya jalan selagi kalimat ini diputar,
+    // jadi jeda antar-kalimat tidak menunggu TTS lagi.
+    const startSynth = (sentence) => {
+      const startedAt = now();
+      return synthesize(sentence, deps.ttsDeps ?? {})
+        .then((audio) => ({ audio, synthMs: now() - startedAt }))
+        .catch(() => ({ audio: null, synthMs: now() - startedAt }));
+    };
+    let nextAudio = sentences.length ? startSynth(sentences[0]) : null;
+    for (let i = 0; i < sentences.length; i += 1) {
       if (session.closed || token !== session.playbackToken) return;
-      const synthStart = now();
-      const audio = await synthesize(sentence, deps.ttsDeps ?? {});
-      if (hooks.onSynth) hooks.onSynth(now() - synthStart);
+      const { audio, synthMs } = await nextAudio;
+      if (hooks.onSynth) hooks.onSynth(synthMs);
+      nextAudio = i + 1 < sentences.length ? startSynth(sentences[i + 1]) : null;
       if (!audio?.stream || token !== session.playbackToken) return;
       const inputType = audio.inputType === 'raw' ? voice.StreamType.Raw : voice.StreamType.Arbitrary;
       const resource = voice.createAudioResource(audio.stream, { inputType });
@@ -185,6 +195,8 @@ function createVoiceController(deps = {}) {
       return;
     }
     session.setInFlight(true);
+    const abort = new AbortController();
+    session.abortController = abort;
     let acquired = false;
     const startedAt = now();
     const timings = { pcmMs: 0, sttMs: 0, llmMs: 0, ttsSynthMs: 0, playbackMs: 0, playbackStartMs: 0 };
@@ -226,6 +238,7 @@ function createVoiceController(deps = {}) {
         timeoutMs,
         maxTokens: VOICE_MAX_TOKENS,
         userContent: transcript,
+        signal: abort.signal,
       };
 
       stageStart = now();
@@ -267,10 +280,15 @@ function createVoiceController(deps = {}) {
         onPlayback: (ms) => { timings.playbackMs += ms; },
       });
       metrics({ stage: 'turn', ...timings, totalMs: now() - startedAt });
-    } catch {
+    } catch (error) {
+      if (abort.signal.aborted) {
+        metrics({ stage: 'barge-in-cancel', ...timings });
+        return;
+      }
       metrics({ stage: 'error', ...timings });
       await playText(session, VOICE_FALLBACK_TEXT);
     } finally {
+      if (session.abortController === abort) session.abortController = null;
       if (acquired) gate.release();
       session.setInFlight(false);
       resetIdle(session);
@@ -330,6 +348,7 @@ function createVoiceController(deps = {}) {
       if (userId !== session.speakerId || session.closed) return;
       resetIdle(session);
       session.playbackToken += 1;
+      session.abortController?.abort();
       if (session.isPlaying) {
         session.player?.stop?.();
         session.setPlaying(false);
@@ -388,6 +407,9 @@ function createVoiceController(deps = {}) {
     attachCapture(session);
     resetIdle(session);
     await sendText(message, 'Chize masuk. Ngobrol yuk.');
+    // Sapa pakai suara: membuktikan voice jalan dan memanaskan koneksi TTS
+    // (sintesis pertama saat dingin terukur ~2,7 detik, berikutnya ~0,2 detik).
+    playText(session, 'Halo, aku Chize. Ngobrol yuk.').catch(() => null);
   }
 
   /**

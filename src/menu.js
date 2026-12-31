@@ -320,7 +320,7 @@ function sendAskHelp(message) {
 
 // Catatan update sengaja statis dan ikut source: tidak ada API atau file data baru.
 const UPDATE_NOTES = [
-  `\`${PREFIX}join\` hidup lagi! Chize bisa masuk voice channel dan ngobrol suara: kamu ngomong, Chize dengar dan jawab pakai suara TTS bahasa Indonesia. \`${PREFIX}leave\` buat keluar. Suara khasnya yang halus lagi dibuat sendiri, sementara pakai TTS yang ada dulu.`,
+  `\`${PREFIX}join\` hidup lagi dan sekarang lebih cepat jawabnya! Chize masuk voice, menyapa pakai suara, lalu ngobrol: kamu ngomong, Chize dengar dan jawab pakai TTS bahasa Indonesia. \`${PREFIX}leave\` buat keluar. Suara khasnya yang halus lagi dibuat sendiri, sementara pakai TTS yang ada dulu.`,
   `\`${PREFIX}gen\` dimatikan dan dihapus dari menu. Mesin gambarnya di Colab terlalu sering ditolak GPU, jadi fitur ini berhenti dulu sampai ada rumah yang lebih stabil.`,
   `\`${PREFIX}ask\` hidup lagi! Chize sekarang ngobrol lewat otak Python di Hugging Face (Gemini Flash-Lite), tetap ingat konteks per orang, lebih sarkas dan enak diajak debat, membalas sebagai quote-reply biar jelas menjawab siapa, cooldown 10 detik dan maks 50 kali per hari per orang biar hemat.`,
   `Menu game canvas: \`/games\` dan \`${PREFIX}games\` menampilkan katalog Board, Kartu, Tebak-tebakan, dan Leaderboard (status Segera), plus \`/game play\`, \`/game lobby\`, dan \`/game top\` sebagai fondasi awal.`,

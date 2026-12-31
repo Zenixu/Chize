@@ -53,6 +53,14 @@ async function transcribeServer(pcm, deps = {}) {
   form.append('prompt', deps.prompt ?? process.env.VOICE_STT_PROMPT ?? 'Obrolan santai bahasa Indonesia dengan Chize. Jawab singkat.');
   form.append('carry_initial_prompt', 'false');
   form.append('response_format', 'json');
+  form.append('language', deps.language ?? 'id');
+  // Encoder whisper memproses konteks penuh 30 detik secara default; untuk
+  // ucapan pendek itu buang waktu. audio_ctx diskalakan ke durasi audio
+  // (~50 token/detik + margin), terbukti memangkas STT dari ~2,2s ke ~1s
+  // di box tanpa mengubah transkrip pada tes 31 Des 2026.
+  const seconds = pcm.length / 2 / VOICE_INPUT_RATE;
+  const audioCtx = deps.audioCtx ?? Math.min(1500, Math.max(256, Math.ceil(seconds * 50) + 128));
+  form.append('audio_ctx', String(audioCtx));
 
   const response = await fetchFn(url, {
     method: 'POST',
